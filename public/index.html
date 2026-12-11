@@ -41,12 +41,15 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 .reveal-bottom{bottom:env(safe-area-inset-bottom);background:linear-gradient(transparent,#101410 38%);padding-top:26px}
 .reveal-bottom p{margin:3px 0 8px}.reveal-bottom button{pointer-events:auto;min-width:132px}
 #reveal-name{font-size:clamp(19px,5vw,27px);line-height:1.15;margin:0 0 6px}
+header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding:0;width:38px;height:38px;border-radius:50%;font-size:25px;line-height:1;background:var(--lime);color:#182010}
+#wallet-shop{width:min(calc(100% - 24px),470px);max-height:calc(100% - 24px);padding:17px;border-radius:15px;border:1px solid var(--line);background:#20251d;color:var(--text)}
+#wallet-shop::backdrop{background:#0d110de0}.wallet-packages{display:grid;gap:7px;margin:12px 0}.wallet-packages button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}.wallet-packages small{color:var(--lime)}.wallet-packages strong{text-align:right}.wallet-ad{width:100%;margin-top:7px}.wallet-status{min-height:22px;color:var(--lime);margin:9px 0 0}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>DIRTLINE</h1><small>ЭНДУРО / МОТОКРОСС</small></div><div class="wallet"><span aria-hidden="true">◈</span> <span id="cash" aria-label="Игровые монеты">0</span></div></header>
+<header><div><h1>DIRTLINE</h1><small>ЭНДУРО / МОТОКРОСС</small></div><div class="wallet-wrap"><div class="wallet"><span aria-hidden="true">◈</span> <span id="cash" aria-label="Игровые монеты">0</span></div><button id="wallet-plus" class="wallet-plus" aria-label="Пополнить баланс" aria-haspopup="dialog">+</button></div></header>
 <nav aria-label="Разделы игры">
 <button data-tab="ride" aria-pressed="true" aria-controls="ride">Трасса</button>
 <button data-tab="shop" aria-pressed="false" aria-controls="shop">Мотики</button>
@@ -74,6 +77,18 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
 <p id="notice" role="status"></p>
 </main>
+<dialog id="wallet-shop" aria-labelledby="wallet-title">
+  <div class="row"><h2 id="wallet-title">Пополнить баланс</h2><button id="wallet-close" type="button" aria-label="Закрыть">×</button></div>
+  <div id="wallet-packages" class="wallet-packages">
+    <button data-stars="25" disabled><span>⭐ 25</span><strong>100 000 ◈</strong></button>
+    <button data-stars="50" disabled><span>⭐ 50 <small>+10%</small></span><strong>220 000 ◈</strong></button>
+    <button data-stars="100" disabled><span>⭐ 100 <small>+20%</small></span><strong>480 000 ◈</strong></button>
+    <button data-stars="200" disabled><span>⭐ 200 <small>+62,5%</small></span><strong>1 300 000 ◈</strong></button>
+  </div>
+  <button id="wallet-ad" class="wallet-ad" type="button" disabled>Валюта за рекламу · +30 000 ◈</button>
+  <p class="muted" id="wallet-ad-progress">Награда после 3 завершённых показов.</p>
+  <p class="wallet-status" id="wallet-status" role="status"></p>
+</dialog>
 <dialog id="garage-reveal" aria-labelledby="reveal-title">
   <canvas id="reveal-scene" aria-hidden="true"></canvas>
   <div class="reveal-heading"><h2 id="reveal-title">Гараж</h2></div>
@@ -156,7 +171,7 @@ function rarityBadge(bike) {
 const storageKey = 'dirtline.v3';
 const legacyCoinScale = 70;
 function load() {
-  const starter = {coins:24_000, owned:[0], selected:0};
+  const starter = {coins:24_000, owned:[0], selected:0, walletCredits:{}};
   try {
     const current = localStorage.getItem(storageKey);
     const previous = current === null ? localStorage.getItem('dirtline.v2') : null;
@@ -170,7 +185,9 @@ function load() {
     }
     const owned = [...new Set([0, ...saved.owned.filter(id => Number.isInteger(id) && bikes[id])])];
     const coins = current === null ? Math.min(Number.MAX_SAFE_INTEGER,saved.coins*legacyCoinScale) : saved.coins;
-    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0};
+    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0,
+      walletCredits: saved.walletCredits && typeof saved.walletCredits === 'object' && !Array.isArray(saved.walletCredits) ?
+        saved.walletCredits : {}};
   } catch { return starter; }
 }
 const player = load();
@@ -862,12 +879,156 @@ function drawBike(paint,bike,distance,rider) {
     line([[3,seat-21],[8,seat-21]],'#111610',2.6);
   }
 }
+const walletDialog = el('wallet-shop');
+const walletStatus = el('wallet-status');
+const walletAd = el('wallet-ad');
+const packButtons = [...document.querySelectorAll('[data-stars]')];
+const walletApi = 'https://dirtline-bot.onrender.com/api/wallet/';
+let walletState = null;
+let walletBusy = false;
+let adsScript = null;
+
+async function walletRequest(action, data = {}) {
+  const initData = window.Telegram?.WebApp?.initData;
+  if (!initData) throw new Error('Для пополнения открой игру через Telegram.');
+  const response = await fetch(walletApi+action,{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...data,initData}), signal:AbortSignal.timeout(18000)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Пополнение временно недоступно.');
+  return result;
+}
+
+function applyWalletState(state) {
+  walletState = state;
+  const previous = player.walletCredits[state.uid];
+  const applied = Number.isSafeInteger(previous) && previous >= 0 ? previous : 0;
+  if (Number.isSafeInteger(state.credits) && state.credits > applied) {
+    player.coins += state.credits-applied;
+    player.walletCredits[state.uid] = state.credits;
+    save();
+    renderPanels();
+  }
+  syncWalletButtons();
+}
+
+function syncWalletButtons() {
+  packButtons.forEach(button => button.disabled = walletBusy || !walletState?.stars);
+  walletAd.disabled = walletBusy || !walletState?.adBlock;
+  const views = walletState?.views ?? 0;
+  el('wallet-ad-progress').textContent = 'Просмотры: '+views+'/3. Награда после трёх завершённых показов.';
+}
+
+async function refreshWallet() {
+  const state = await walletRequest('state');
+  applyWalletState(state);
+  return state;
+}
+
+el('wallet-plus').onclick = async () => {
+  clearInput();
+  walletDialog.showModal();
+  walletStatus.textContent = 'Подключаемся…';
+  try {
+    const state = await refreshWallet();
+    walletStatus.textContent = !state.stars && !state.adBlock ? 'Пополнение пока не подключено.' : '';
+  } catch (error) {
+    walletStatus.textContent = error.message;
+  }
+};
+el('wallet-close').onclick = () => walletDialog.close();
+document.addEventListener('visibilitychange',() => {
+  if (!document.hidden && window.Telegram?.WebApp?.initData && !walletBusy) refreshWallet().catch(() => {});
+});
+
+async function waitForWalletChange(previous, isConfirmed) {
+  for (let attempt=0;attempt<7;attempt++) {
+    await new Promise(resolve => setTimeout(resolve,attempt === 0 ? 500 : 1100));
+    const state = await refreshWallet();
+    if (isConfirmed(state,previous)) return true;
+  }
+  return false;
+}
+
+packButtons.forEach(button => button.onclick = async () => {
+  if (walletBusy || !walletState?.stars) return;
+  walletBusy = true;
+  syncWalletButtons();
+  walletStatus.textContent = 'Создаём счёт Telegram…';
+  try {
+    const webApp = window.Telegram?.WebApp;
+    if (typeof webApp?.openInvoice !== 'function') throw new Error('Обнови Telegram для оплаты Stars.');
+    const before = walletState;
+    const {link} = await walletRequest('invoice',{stars:Number(button.dataset.stars)});
+    const result = await new Promise(resolve => webApp.openInvoice(link,resolve));
+    if (result === 'paid' || result === 'pending') {
+      walletStatus.textContent = 'Проверяем оплату…';
+      const confirmed = await waitForWalletChange(before,(state,old) => state.credits > old.credits);
+      walletStatus.textContent = confirmed ? 'Монеты начислены.' :
+        'Ожидаем подтверждения Telegram. Баланс обновится при следующем открытии.';
+    } else {
+      walletStatus.textContent = result === 'cancelled' ? 'Оплата отменена.' : 'Оплата не прошла.';
+    }
+  } catch (error) {
+    walletStatus.textContent = error.message;
+  } finally {
+    walletBusy = false;
+    syncWalletButtons();
+  }
+});
+
+function loadAds() {
+  if (window.Adsgram) return Promise.resolve();
+  if (!adsScript) {
+    adsScript = new Promise((resolve,reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://sad.adsgram.ai/js/sad.min.js';
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(new Error('Реклама сейчас недоступна.')); };
+      document.head.append(script);
+    }).catch(error => { adsScript = null; throw error; });
+  }
+  return adsScript;
+}
+
+walletAd.onclick = async () => {
+  if (walletBusy || !walletState?.adBlock) return;
+  walletBusy = true;
+  syncWalletButtons();
+  walletStatus.textContent = 'Загружаем рекламу…';
+  let started = false;
+  try {
+    const previous = await refreshWallet();
+    if (previous.pending) throw new Error('Предыдущий показ ещё обрабатывается. Попробуй чуть позже.');
+    await loadAds();
+    const controller = window.Adsgram.init({blockId:previous.adBlock});
+    const session = await walletRequest('ad_start');
+    if (!session.started) throw new Error('Предыдущий показ ещё обрабатывается. Попробуй чуть позже.');
+    started = true;
+    const result = await controller.show();
+    if (!result.done || result.error) throw new Error('Просмотр не завершён.');
+    started = false;
+    walletStatus.textContent = 'Проверяем просмотр…';
+    await waitForWalletChange(previous,(state,old) => !state.pending && (state.views !== old.views || state.credits > old.credits));
+    walletStatus.textContent = walletState.credits > previous.credits ? 'Начислено 30 000 ◈.' :
+      walletState.views !== previous.views ? 'Просмотр засчитан.' :
+      'Ждём подтверждения AdsGram. Статус обновится при следующем открытии.';
+  } catch (error) {
+    if (started) await walletRequest('ad_cancel').catch(() => {});
+    walletStatus.textContent = error instanceof Error ? error.message : 'Реклама недоступна или просмотр прерван.';
+  } finally {
+    walletBusy = false;
+    syncWalletButtons();
+  }
+};
+
 restart();
 save();
 renderPanels();
 let last=0;
 function frame(now) {
-  if (tab==='ride' && !document.hidden) {
+  if (tab==='ride' && !walletDialog.open && !document.hidden) {
     update(last ? Math.min((now-last)/1000,0.033) : 0);
     draw();
   }
@@ -879,6 +1040,7 @@ window.addEventListener('load',() => {
   const webApp=window.Telegram?.WebApp;
   webApp?.ready();
   webApp?.expand();
+  if (webApp?.initData) refreshWallet().catch(() => {});
 });
 </script>
 </body>
