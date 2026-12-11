@@ -91,7 +91,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 'use strict';
 const kmhPerSpeedUnit = 13;
 const bikes = [
-  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:350, duplicate:120, maxKmh:75, hp:9, weightKg:72,
+  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:90_000, duplicate:8_000, maxKmh:75, hp:9, weightKg:72,
     acceleration:5.1, lift:2.65, reach:20, rear:10, front:12, height:16,
     frame:'#f27832', guard:'#f2f1e9', fender:'#f2f1e9', plate:'#f5f5ec',
     motor:'#a4a19a', pipe:'#929799', helmet:'#f27832', badge:'TT', badgeX:1,
@@ -103,7 +103,7 @@ const bikes = [
       ['#f27832',[[-10,-17],[-1,-13],[9,-18],[13,-16],[6,-12],[-4,-11]]],
       ['#242629',[[-8,-18],[-2,-16],[8,-19],[11,-17],[-1,-13]]],
     ]},
-  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:1050, duplicate:320, maxKmh:110, hp:21, weightKg:105,
+  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:120_000, duplicate:18_000, maxKmh:110, hp:21, weightKg:105,
     acceleration:5.8, lift:2.3, reach:25, rear:13, front:15, height:20,
     frame:'#4d5457', guard:'#ef7c25', fender:'#faf7ed', plate:'#ff8b25',
     motor:'#a9aeb0', pipe:'#464849', helmet:'#f47b25', badge:'K1', badgeX:-2,
@@ -117,7 +117,7 @@ const bikes = [
       ['#20262a',[[-4,-21],[3,-22],[1,-19],[-3,-17]]],
       ['#28badd',[[2,-13],[8,-16],[10,-15],[4,-11]]],
     ]},
-  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:2200, duplicate:650, maxKmh:120, hp:25, weightKg:112,
+  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:160_000, duplicate:30_000, maxKmh:120, hp:25, weightKg:112,
     acceleration:6.7, lift:2.55, reach:27, rear:14, front:15, height:22,
     frame:'#3079bd', guard:'#f3f5f8', fender:'#f0f3f8', plate:'#222831',
     motor:'#50555c', pipe:'#bd956a', helmet:'#398dff', badge:'PROGASI', badgeX:-8,
@@ -130,7 +130,7 @@ const bikes = [
       ['#3d8beb',[[-11,-23],[4,-26],[13,-22],[16,-20],[4,-21],[-4,-19]]],
       ['#e7edf5',[[8,-17],[15,-19],[13,-14],[7,-13]]],
     ]},
-  {name:'Yamaha YZ85', type:'Мотокросс', rarity:'rare', price:1450, duplicate:450, maxKmh:105, hp:29, weightKg:73,
+  {name:'Yamaha YZ85', type:'Мотокросс', rarity:'rare', price:230_000, duplicate:50_000, maxKmh:105, hp:29, weightKg:73,
     acceleration:7.3, lift:2.72, reach:22, rear:11, front:13, height:18,
     frame:'#535d66', guard:'#263e8c', fender:'#3158c3', plate:'#2545a6', plateLight:false, rim:'#283e93',
     motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13,
@@ -145,29 +145,32 @@ const bikes = [
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:210, chances:[68,25,3,4]},
-  {name:'Дешёвый гараж', style:'metal', cost:440, chances:[36,38,12,14]},
-  {name:'Дорогой гараж', style:'modern', cost:800, chances:[10,25,40,25]}
+  {name:'Ветхий гараж', style:'wood', cost:24_000, chances:[68,25,3,4]},
+  {name:'Дешёвый гараж', style:'metal', cost:42_000, chances:[36,38,12,14]},
+  {name:'Дорогой гараж', style:'modern', cost:68_000, chances:[10,25,40,25]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
 }
 
-const storageKey = 'dirtline.v2';
+const storageKey = 'dirtline.v3';
+const legacyCoinScale = 70;
 function load() {
-  const starter = {coins:350, owned:[0], selected:0};
+  const starter = {coins:24_000, owned:[0], selected:0};
   try {
     const current = localStorage.getItem(storageKey);
-    const saved = JSON.parse(current ?? localStorage.getItem('dirtline.v1'));
+    const previous = current === null ? localStorage.getItem('dirtline.v2') : null;
+    const saved = JSON.parse(current ?? previous ?? localStorage.getItem('dirtline.v1'));
     if (!saved || !Number.isSafeInteger(saved.coins) || saved.coins < 0 || !Array.isArray(saved.owned)) return starter;
-    if (current === null) {
+    if (current === null && previous === null) {
       const prices = [0,650,1050,1550,2200];
       const credit = [...new Set(saved.owned)].reduce((total,id) =>
         total + (Number.isInteger(id) ? prices[id] ?? 0 : 0), 0);
-      return {...starter, coins:Math.min(Number.MAX_SAFE_INTEGER,saved.coins + credit)};
+      return {...starter, coins:Math.min(Number.MAX_SAFE_INTEGER,(saved.coins + credit)*legacyCoinScale)};
     }
     const owned = [...new Set([0, ...saved.owned.filter(id => Number.isInteger(id) && bikes[id])])];
-    return {coins:saved.coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0};
+    const coins = current === null ? Math.min(Number.MAX_SAFE_INTEGER,saved.coins*legacyCoinScale) : saved.coins;
+    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0};
   } catch { return starter; }
 }
 const player = load();
@@ -318,7 +321,7 @@ document.addEventListener('visibilitychange',() => { if (document.hidden) clearI
 
 const roadY = 317;
 const tau = Math.PI * 2;
-const trickCoins = {wheeliePerSecond:45, twelve:45, scrape:70, stoppieBase:25, stoppiePerSecond:40};
+const trickCoins = {wheeliePerSecond:2_400, twelve:2_500, scrape:3_400, stoppieBase:1_600, stoppiePerSecond:2_000};
 const twelveAngle = Math.PI*0.47;
 const scrapeResetAngle = 80*Math.PI/180;
 let run;
