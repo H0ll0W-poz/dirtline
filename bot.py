@@ -199,13 +199,15 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             self.respond(400, {"error": "Некорректный запрос."})
             return
-        uid = wallet.telegram_account(request.get("initData"))
-        if uid is None:
+        account = wallet.telegram_identity(request.get("initData"))
+        if account is None:
             self.respond(401, {"error": "Открой игру заново из Telegram."})
             return
+        uid = account["id"]
         action = self.path.removeprefix("/api/wallet/")
         try:
             if action == "state" and wallet.DB_READY:
+                wallet.claim_grants(uid, account.get("username"))
                 state = wallet.db("state", uid)
                 self.respond(200, {**state, "uid": str(uid), "stars": wallet.STARS_READY,
                                    "adBlock": wallet.AD_BLOCK if wallet.ADS_READY else ""})
