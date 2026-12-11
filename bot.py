@@ -9,7 +9,10 @@ import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
+
+import wallet
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 GAME_URL = "https://dirtline.onrender.com/"
@@ -54,12 +57,14 @@ def configure_bot():
                 "menu_button": {"type": "web_app", **PLAY_BUTTON},
             })
             telegram("setMyCommands", {
-                "commands": [{"command": "start", "description": "Открыть игру DIRTLINE"}],
+                "commands": [{"command": "start", "description": "Открыть игру DIRTLINE"},
+                    {"command": "paysupport", "description": "Помощь с покупками"},
+                    {"command": "terms", "description": "Условия покупки монет"},],
             })
             telegram("setWebhook", {
                 "url": PUBLIC_URL + WEBHOOK_PATH,
                 "secret_token": WEBHOOK_SECRET,
-                "allowed_updates": ["message"],
+                "allowed_updates": ["message", "pre_checkout_query"],
             })
             configured.set()
             logging.info("Telegram menu and webhook configured")
@@ -92,9 +97,22 @@ def start_message(update):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def api_headers(self):
+        if self.headers.get("Origin") == GAME_URL.rstrip("/"):
+            self.send_header("Access-Control-Allow-Origin", GAME_URL.rstrip("/"))
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.send_header("Cache-Control", "no-store")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.api_headers()
+        self.end_headers()
+
     def respond(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(status)
+        self.api_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -102,17 +120,39 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_GET(self):
+        uri = urlsplit(self.path)
+        if uri.path.startswith("/adsgram/reward/"):
+            secret = uri.path.removeprefix("/adsgram/reward/")
+            if not wallet.ADS_READY or not hmac.compare_digest(secret.encode(), wallet.AD_SECRET.encode()):
+                self.respond(403, {"status": "forbidden"})
+                return
+            uid = parse_qs(uri.query).get("userid", [""])[0]
+            if not re.fullmatch(r"[1-9][0-9]{0,15}", uid):
+                self.respond(400, {"status": "invalid account"})
+                return
+            try:
+                wallet.db("ad_confirm", int(uid))
+                self.respond(200, {"ok": True})
+            except (OSError, ValueError):
+                self.respond(503, {"status": "retry"})
+            return
         if self.path in {"/", "/health"}:
             self.respond(200, {
                 "status": "ok",
                 "telegram": "configured" if configured.is_set() else "pending",
+                "stars": wallet.STARS_READY,
+                "ads": wallet.ADS_READY,
             })
         else:
             self.respond(404, {"status": "not found"})
 
-    do_HEAD = do_GET
+    def do_HEAD(self):
+        self.respond(200 if self.path in {"/", "/health"} else 404, {})
 
     def do_POST(self):
+        if self.path.startswith("/api/wallet/"):
+            self.receive_wallet_request()
+            return
         if self.path != WEBHOOK_PATH:
             self.respond(404, {"status": "not found"})
             return
@@ -133,15 +173,56 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             self.respond(400, {"status": "invalid update"})
             return
-        reply = start_message(update)
-        if reply is not None:
-            try:
-                telegram("sendMessage", reply)
-            except (OSError, ValueError, RuntimeError) as error:
-                logging.warning("Telegram reply failed (%s)", type(error).__name__)
-                self.respond(502, {"status": "retry"})
-                return
+        if not isinstance(update, dict):
+            self.respond(400, {"status": "invalid update"})
+            return
+        try:
+            if not wallet.handle_update(telegram, update):
+                reply = start_message(update)
+                if reply is not None:
+                    telegram("sendMessage", reply)
+        except (OSError, ValueError, RuntimeError) as error:
+            logging.warning("Telegram update failed (%s)", type(error).__name__)
+            self.respond(502, {"status": "retry"})
+            return
         self.respond(200, {"ok": True})
+
+    def receive_wallet_request(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 32000:
+                raise ValueError
+            self.connection.settimeout(8)
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError
+        except (ValueError, OSError):
+            self.respond(400, {"error": "Некорректный запрос."})
+            return
+        uid = wallet.telegram_account(request.get("initData"))
+        if uid is None:
+            self.respond(401, {"error": "Открой игру заново из Telegram."})
+            return
+        action = self.path.removeprefix("/api/wallet/")
+        try:
+            if action == "state" and wallet.DB_READY:
+                state = wallet.db("state", uid)
+                self.respond(200, {**state, "uid": str(uid), "stars": wallet.STARS_READY,
+                                   "adBlock": wallet.AD_BLOCK if wallet.ADS_READY else ""})
+            elif action == "invoice" and wallet.STARS_READY:
+                stars = request.get("stars")
+                if type(stars) is not int or stars not in wallet.PACKAGES:
+                    self.respond(400, {"error": "Неизвестный пакет."})
+                    return
+                wallet.db("state", uid)
+                self.respond(200, {"link": wallet.invoice(telegram, uid, stars)})
+            elif action in {"ad_start", "ad_cancel"} and wallet.ADS_READY:
+                self.respond(200, wallet.db(action, uid))
+            else:
+                self.respond(503, {"error": "Этот способ пополнения пока недоступен."})
+        except (OSError, ValueError, RuntimeError) as error:
+            logging.warning("Wallet request failed (%s)", type(error).__name__)
+            self.respond(503, {"error": "Сервис недоступен. Попробуй позже."})
 
     def log_message(self, format, *args):
         # Do not log request URLs or incoming Telegram data.
