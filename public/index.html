@@ -30,6 +30,7 @@ p{line-height:1.45}h2{font-size:26px;margin:6px 0}article{background:var(--panel
 article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height:102px;aspect-ratio:auto;background:#181d16;border-radius:8px;margin-bottom:10px}.balance{position:absolute;inset:auto 16px 13px;background:#161c17ec;border:1px solid #48543e;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}.meter{height:6px;position:relative;margin-top:5px;border-radius:20px;background:#444a40}.meter::before{content:"";position:absolute;left:35%;width:39%;height:100%;border-radius:20px;background:var(--lime)}.meter i{position:absolute;top:-3px;width:3px;height:12px;background:white;border-radius:2px;transform:translateX(-50%)}
 .catalog-filters{display:flex;gap:7px;margin:12px 0}.catalog-filters button{padding:7px 12px}.catalog-filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 .bike-card.current{border-color:#697a45}.bike-state{margin-left:8px;color:var(--muted);font-size:12px}.bike-specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}.bike-specs div{background:#181d16;border-radius:7px;padding:8px}.bike-specs dt{font-size:11px;color:var(--muted)}.bike-specs dd{margin:2px 0 0;font-weight:800;font-size:13px}.bike-card .row button{flex-shrink:0}
+.map-preview{width:100%;height:auto;aspect-ratio:3.1;border-radius:8px;margin-bottom:10px}.map-card.current{border-color:#697a45}.map-card p{color:var(--muted);font-size:13px}.map-card .row button{flex-shrink:0}
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
 .rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}.legendary{color:#ffd477}
 .odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
@@ -54,11 +55,12 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <nav aria-label="Разделы игры">
 <button data-tab="ride" aria-pressed="true" aria-controls="ride">Трасса</button>
 <button data-tab="shop" aria-pressed="false" aria-controls="shop">Мотики</button>
+<button data-tab="maps" aria-pressed="false" aria-controls="maps">Карты</button>
 <button data-tab="cases" aria-pressed="false" aria-controls="cases">Гаражи</button>
 </nav>
 <section id="ride">
-<div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на ровной городской дороге"></canvas>
-<div class="hud"><span id="bike-name"></span><span id="speed">0 км/ч</span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
+<div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на трассе"></canvas>
+<div class="hud"><span id="bike-name"></span><span id="map-name"></span><span id="speed">0 км/ч</span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
 <p id="feedback" aria-live="polite">Зажми газ, чтобы начать заезд.</p>
 <div class="controls">
 <button class="control" data-action="throttle">Газ <small>↑</small></button>
@@ -75,6 +77,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </div>
 <div id="catalog"></div>
 </section>
+<section id="maps" hidden><h2>Карты</h2><div id="map-catalog"></div></section>
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
 <p id="notice" role="status"></p>
 </main>
@@ -194,10 +197,18 @@ function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
 }
 
+const maps = [
+  {name:'Город', price:0, kind:'city', winter:false, sky:['#1c3143','#d0a37c'], detail:'Высотки и закат'},
+  {name:'Пустыня', price:60_000, kind:'desert', winter:false, sky:['#338ba4','#f9d09b'], detail:'Дюны, красные скалы и кактусы'},
+  {name:'Зимний город', price:90_000, kind:'city', winter:true, sky:['#344e74','#b6cddb'], detail:'Заснеженные улицы и фонари'},
+  {name:'Деревня', price:45_000, kind:'village', winter:false, sky:['#427e9f','#dee3b8'], detail:'Деревянные дома, поля и лес'},
+  {name:'Зимняя деревня', price:75_000, kind:'village', winter:true, sky:['#687c9d','#dce9ec'], detail:'Сугробы, ели и тёплый свет в окнах'},
+];
+
 const storageKey = 'dirtline.v3';
 const legacyCoinScale = 70;
 function load() {
-  const starter = {coins:24_000, owned:[0], selected:0, walletCredits:{}};
+  const starter = {coins:24_000, owned:[0], selected:0, walletCredits:{}, mapsOwned:[0], mapSelected:0};
   try {
     const current = localStorage.getItem(storageKey);
     const previous = current === null ? localStorage.getItem('dirtline.v2') : null;
@@ -211,7 +222,10 @@ function load() {
     }
     const owned = [...new Set([0, ...saved.owned.filter(id => Number.isInteger(id) && bikes[id])])];
     const coins = current === null ? Math.min(Number.MAX_SAFE_INTEGER,saved.coins*legacyCoinScale) : saved.coins;
-    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0,
+    const mapsOwned = Array.isArray(saved.mapsOwned) ?
+      [...new Set([0,...saved.mapsOwned.filter(id => Number.isInteger(id) && maps[id])])] : [0];
+    const mapSelected = mapsOwned.includes(saved.mapSelected) ? saved.mapSelected : 0;
+    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0, mapsOwned, mapSelected,
       walletCredits: saved.walletCredits && typeof saved.walletCredits === 'object' && !Array.isArray(saved.walletCredits) ?
         saved.walletCredits : {}};
   } catch { return starter; }
@@ -272,9 +286,45 @@ function renderCatalog() {
   }));
 }
 
+function renderMaps() {
+  el('map-catalog').replaceChildren(...maps.map((map,id) => {
+    const card = document.createElement('article');
+    const owned = player.mapsOwned.includes(id);
+    const selected = player.mapSelected === id;
+    card.className = selected ? 'map-card current' : 'map-card';
+    card.innerHTML = '<canvas class="map-preview" width="640" height="206" role="img"></canvas>' +
+      '<div class="row"><div><h3>'+map.name+'</h3><p>'+map.detail+'</p></div><button></button></div>';
+    const preview = card.querySelector('canvas');
+    preview.setAttribute('aria-label',map.name);
+    const paint = preview.getContext('2d');
+    paint.scale(1,0.5);
+    drawMap(paint,map,0);
+    const button = card.querySelector('button');
+    button.textContent = selected ? 'Выбрана' : owned ? 'Выбрать' : money(map.price)+' ◈';
+    button.disabled = selected || (!owned && player.coins < map.price);
+    button.onclick = () => {
+      if (player.mapSelected === id) return;
+      if (!player.mapsOwned.includes(id)) {
+        if (player.coins < map.price) return;
+        player.coins -= map.price;
+        player.mapsOwned.push(id);
+      }
+      player.mapSelected = id;
+      clearInput();
+      restart();
+      save();
+      el('notice').textContent = 'Выбрана карта «'+map.name+'».';
+      renderPanels();
+    };
+    return card;
+  }));
+}
+
 function renderPanels() {
   el('bike-name').textContent = bikes[player.selected].name;
+  el('map-name').textContent = maps[player.mapSelected].name;
   renderCatalog();
+  if (tab === 'maps') renderMaps();
   el('garages').replaceChildren(...garages.map(garage => {
     const card = document.createElement('article');
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
@@ -529,9 +579,12 @@ function bankWheelie() {
 
 const canvas = el('scene');
 const ctx = canvas.getContext('2d');
-const sky = ctx.createLinearGradient(0,0,0,roadY);
-sky.addColorStop(0,'#1c3143');
-sky.addColorStop(1,'#d0a37c');
+const skies = maps.map(map => {
+  const gradient = ctx.createLinearGradient(0,0,0,roadY);
+  gradient.addColorStop(0,map.sky[0]);
+  gradient.addColorStop(1,map.sky[1]);
+  return gradient;
+});
 
 function paintBox(paint,color,x,y,w,h) {
   paint.fillStyle=color;
@@ -551,49 +604,143 @@ function noise(index) {
   return value-Math.floor(value);
 }
 
-function drawCity(camera) {
-  ctx.fillStyle=sky;
-  ctx.fillRect(0,0,640,412);
-  ctx.fillStyle='#ffcb95';
-  ctx.beginPath();
-  ctx.arc(509,107,30,0,tau);
-  ctx.fill();
+function drawMap(paint,map,camera) {
+  let sky = skies[maps.indexOf(map)];
+  if (paint !== ctx) {
+    sky = paint.createLinearGradient(0,0,0,roadY);
+    sky.addColorStop(0,map.sky[0]);
+    sky.addColorStop(1,map.sky[1]);
+  }
+  paint.fillStyle=sky;
+  paint.fillRect(0,0,640,412);
+  paint.fillStyle=map.winter ? '#edf1e9' : '#ffcb95';
+  paint.beginPath();
+  paint.arc(509,107,map.kind==='desert' ? 43 : 30,0,tau);
+  paint.fill();
+  if (map.kind === 'city') drawCity(paint,camera,map.winter);
+  else if (map.kind === 'village') drawVillage(paint,camera,map.winter);
+  else drawDesert(paint,camera);
+
+  paintBox(paint,map.winter ? '#515b66' : '#292d30',0,roadY,640,412-roadY);
+  paintBox(paint,map.winter ? '#e2edf2' : '#e1d2b2',0,roadY,640,map.winter ? 5 : 2);
+  paintBox(paint,map.winter ? '#97a5b2' : '#4e4e47',0,383,640,1);
+  for(let i=Math.floor(camera/105);i*105<camera+645;i++) {
+    paintBox(paint,map.winter ? '#bfcad1' : '#d8c8a9',i*105-camera,354,51,3);
+  }
+  if (map.winter) {
+    for(let i=0;i<34;i++) {
+      const travel = ((noise(i*3+80)*640-camera*(0.14+noise(i)*0.4))%640+640)%640;
+      const y = noise(i+230)*roadY;
+      const size = i%4===0 ? 2 : 1;
+      paintBox(paint,'#e6f4f3',travel,y,size,size);
+    }
+  }
+}
+
+function drawCity(paint,camera,winter) {
+  const fronts = winter ? ['#465a71','#53667a','#63788a'] : ['#45454b','#565050','#4b5355'];
   for(let layer=0;layer<2;layer++) {
-    const shift=camera*(layer === 0 ? 0.21 : 0.48);
-    const step=layer === 0 ? 57 : 106;
-    const base=layer === 0 ? 279 : 284;
+    const shift=camera*(layer===0 ? 0.21 : 0.48);
+    const step=layer===0 ? 57 : 106;
+    const base=layer===0 ? 279 : 284;
     for(let i=Math.floor(shift/step)-1;i*step<shift+650;i++) {
       const x=i*step-shift;
       const top=base-42-noise(i+37*layer)*108;
       const width=step*(0.66+noise(i+9)*0.27);
-      const wall=layer===0 ? '#4c5961' : ['#45454b','#565050','#4b5355'][((i%3)+3)%3];
-      paintBox(ctx,wall,x,top,width,base-top);
-      paintBox(ctx,'#363e45',x+width-7,top+3,7,base-top-3);
-      if(noise(i+3)>0.42) paintBox(ctx,wall,x+width/3,top-7,width/3,7);
+      const wall=layer===0 ? (winter ? '#6d8399' : '#4c5961') : fronts[((i%3)+3)%3];
+      paintBox(paint,wall,x,top,width,base-top);
+      paintBox(paint,winter ? '#465467' : '#363e45',x+width-7,top+3,7,base-top-3);
+      if(noise(i+3)>0.42) paintBox(paint,wall,x+width/3,top-7,width/3,7);
+      if(winter) paintBox(paint,'#e0e9ed',x-1,top,width+2,layer===0 ? 1 : 3);
       if(layer===0) continue;
       for(let y=top+14;y<base-9;y+=15) {
         for(let dx=8;dx<width-14;dx+=15) {
           const lit=noise(i*13+dx+y)>0.72;
-          paintBox(ctx,lit?'#c5a274':'#303a43',x+dx,y,7,6);
+          paintBox(paint,lit?'#e4be84':'#303a43',x+dx,y,7,6);
         }
       }
     }
   }
-  paintBox(ctx,'#34393b',0,283,640,16);
-  paintBox(ctx,'#746a60',0,299,640,18);
-  paintBox(ctx,'#a39483',0,299,640,3);
-  paintBox(ctx,'#292d30',0,roadY,640,412-roadY);
-  paintBox(ctx,'#e1d2b2',0,roadY,640,2);
-  paintBox(ctx,'#4e4e47',0,383,640,1);
+  paintBox(paint,winter ? '#687c8a' : '#34393b',0,283,640,16);
+  paintBox(paint,winter ? '#a8bdc9' : '#746a60',0,299,640,18);
+  paintBox(paint,winter ? '#e5edf0' : '#a39483',0,299,640,3);
   const lampStep=203;
   for(let i=Math.floor(camera/lampStep)-1;i*lampStep<camera+660;i++){
     const x=i*lampStep-camera;
-    paintBox(ctx,'#252c30',x,229,4,70);
-    paintBox(ctx,'#252c30',x,229,18,3);
-    paintBox(ctx,'#e1b284',x+13,232,8,2);
+    paintBox(paint,'#252c30',x,229,4,70);
+    paintBox(paint,'#252c30',x,229,18,3);
+    paintBox(paint,'#e1b284',x+13,232,8,2);
   }
-  for(let i=Math.floor(camera/105);i*105<camera+645;i++) {
-    paintBox(ctx,'#d8c8a9',i*105-camera,354,51,3);
+}
+
+function drawRidge(paint,camera,base,amplitude,color) {
+  const points=[[0,roadY]];
+  for(let x=0;x<=640;x+=16) {
+    const wave = Math.sin((x+camera)*0.008)*0.6+Math.sin((x+camera)*0.016+1.5)*0.3;
+    points.push([x,base+wave*amplitude]);
+  }
+  points.push([640,roadY]);
+  polygon(paint,color,points);
+}
+
+function drawDesert(paint,camera) {
+  drawRidge(paint,camera*0.12,209,46,'#c27b58');
+  const hills=camera*0.26;
+  for(let i=Math.floor(hills/204)-1;i*204<hills+640;i++){
+    const x=i*204-hills;
+    const top=162+noise(i+54)*43;
+    polygon(paint,'#aa6549',[[x-36,286],[x+2,top+13],[x+18,top],[x+71,top+2],[x+86,top+18],[x+127,286]]);
+    polygon(paint,'#c07b56',[[x+2,top+13],[x+18,top],[x+71,top+2],[x+86,top+18],[x+61,top+17],[x+48,286],[x-36,286]]);
+  }
+  drawRidge(paint,camera*0.43,273,28,'#dca775');
+  drawRidge(paint,camera*0.7,300,17,'#e6b781');
+  for(let i=Math.floor(camera/113)-1;i*113<camera+650;i++){
+    const x=i*113-camera+noise(i)*38;
+    const height=22+noise(i+4)*38;
+    const y=309-noise(i+12)*12;
+    paintBox(paint,'#526545',x,y-height,6,height);
+    paintBox(paint,'#526545',x-10,y-height*0.71,4,height*0.42);
+    paintBox(paint,'#526545',x-10,y-height*0.32,14,4);
+    paintBox(paint,'#526545',x+12,y-height*0.67,4,height*0.45);
+    paintBox(paint,'#526545',x+4,y-height*0.27,12,4);
+    paintBox(paint,'#b98a5f',x+29,y+2,12,3);
+  }
+}
+
+function drawVillage(paint,camera,winter) {
+  drawRidge(paint,camera*0.16,235,30,winter?'#91a7bb':'#527c66');
+  drawRidge(paint,camera*0.33,264,24,winter?'#bbcdd1':'#78935a');
+  const trees=camera*0.55;
+  for(let i=Math.floor(trees/37)-1;i*37<trees+650;i++){
+    const x=i*37-trees;
+    const h=32+noise(i+19)*40;
+    const tree=winter?'#3e5b61':'#416849';
+    paintBox(paint,'#53463a',x-2,273,4,13);
+    polygon(paint,tree,[[x,280-h],[x+16,280],[x-16,280]]);
+    if(winter) polygon(paint,'#d8e6e9',[[x,280-h],[x+7,280-h*0.59],[x-6,280-h*0.61]]);
+  }
+  paintBox(paint,winter?'#d8e4e8':'#869352',0,282,640,35);
+  const houses=camera*0.82;
+  for(let i=Math.floor(houses/147)-1;i*147<houses+650;i++){
+    const x=i*147-houses;
+    const top=238-noise(i+12)*14;
+    const w=62+noise(i+44)*25;
+    paintBox(paint,i%2===0?'#765540':'#855b45',x,top,w,303-top);
+    for(let y=top+7;y<300;y+=6) paintBox(paint,'#654738',x,y,w,1);
+    polygon(paint,winter?'#e4edf0':'#754037',[[x-8,top+2],[x+w*0.47,top-26],[x+w+8,top+2]]);
+    paintBox(paint,'#513c34',x+w*0.7,top-26,6,16);
+    paintBox(paint,'#3f3330',x+w-20,274,12,29);
+    paintBox(paint,'#dac489',x+12,top+14,16,14);
+    paintBox(paint,'#73573d',x+19,top+14,2,14);
+    paintBox(paint,'#73573d',x+12,top+20,16,2);
+  }
+  paintBox(paint,winter?'#eef4f3':'#9a9564',0,306,640,11);
+  const rail=camera*0.98;
+  paintBox(paint,winter?'#877d76':'#95714e',0,304,640,2);
+  for(let i=Math.floor(rail/27);i*27<rail+650;i++) {
+    const x=i*27-rail;
+    paintBox(paint,winter?'#7b716a':'#7b5c3f',x,298,3,11);
+    if(winter) paintBox(paint,'#edf4f4',x-1,297,5,2);
   }
 }
 
@@ -655,7 +802,7 @@ function drawExhaust() {
 }
 
 function draw() {
-  drawCity(run.x-156);
+  drawMap(ctx,maps[player.mapSelected],run.x-156);
   drawExhaust();
   const bike = bikes[player.selected];
   const {pivotX,pivotY,y,angle} = bikePose(bike);
