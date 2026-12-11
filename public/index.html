@@ -28,6 +28,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55}
 .control small{display:block;color:inherit;opacity:.72;font-size:10px}
 p{line-height:1.45}h2{font-size:26px;margin:6px 0}article{background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:10px 0;padding:13px}
 article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height:102px;aspect-ratio:auto;background:#181d16;border-radius:8px;margin-bottom:10px}.balance{position:absolute;inset:auto 16px 13px;background:#161c17ec;border:1px solid #48543e;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}.meter{height:6px;position:relative;margin-top:5px;border-radius:20px;background:#444a40}.meter::before{content:"";position:absolute;left:35%;width:39%;height:100%;border-radius:20px;background:var(--lime)}.meter i{position:absolute;top:-3px;width:3px;height:12px;background:white;border-radius:2px;transform:translateX(-50%)}
+.catalog-filters{display:flex;gap:7px;margin:12px 0}.catalog-filters button{padding:7px 12px}.catalog-filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+.bike-card.current{border-color:#697a45}.bike-state{margin-left:8px;color:var(--muted);font-size:12px}.bike-specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}.bike-specs div{background:#181d16;border-radius:7px;padding:8px}.bike-specs dt{font-size:11px;color:var(--muted)}.bike-specs dd{margin:2px 0 0;font-weight:800;font-size:13px}.bike-card .row button{flex-shrink:0}
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
 .rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}
 .odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
@@ -53,7 +55,14 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 </div>
 <p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
 </section>
-<section id="shop" hidden><h2>Мотоциклы</h2><p class="muted">TT125 легче поднять, K1 плавнее реагирует на наклон, а Super Max 300 PRO быстрее разгоняется.</p><div id="catalog"></div></section>
+<section id="shop" hidden>
+<h2>Мотоциклы</h2>
+<div class="catalog-filters" aria-label="Фильтр мотоциклов">
+<button id="show-all" type="button" aria-pressed="true" aria-controls="catalog">Все</button>
+<button id="show-owned" type="button" aria-pressed="false" aria-controls="catalog">Мои мотики</button>
+</div>
+<div id="catalog"></div>
+</section>
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
 <p id="notice" role="status"></p>
 </main>
@@ -61,7 +70,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 'use strict';
 const kmhPerSpeedUnit = 13;
 const bikes = [
-  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:350, duplicate:120, maxKmh:75,
+  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:350, duplicate:120, maxKmh:75, hp:9, weightKg:72,
     acceleration:5.1, lift:2.65, reach:20, rear:10, front:12, height:16,
     frame:'#f27832', guard:'#f2f1e9', fender:'#f2f1e9', plate:'#f5f5ec',
     motor:'#a4a19a', pipe:'#929799', helmet:'#f27832', badge:'TT', badgeX:1,
@@ -73,7 +82,7 @@ const bikes = [
       ['#f27832',[[-10,-17],[-1,-13],[9,-18],[13,-16],[6,-12],[-4,-11]]],
       ['#242629',[[-8,-18],[-2,-16],[8,-19],[11,-17],[-1,-13]]],
     ]},
-  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:1050, duplicate:320, maxKmh:110,
+  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:1050, duplicate:320, maxKmh:110, hp:21, weightKg:105,
     acceleration:5.8, lift:2.3, reach:25, rear:13, front:15, height:20,
     frame:'#4d5457', guard:'#ef7c25', fender:'#faf7ed', plate:'#ff8b25',
     motor:'#a9aeb0', pipe:'#464849', helmet:'#f47b25', badge:'K1', badgeX:-2,
@@ -87,7 +96,7 @@ const bikes = [
       ['#20262a',[[-4,-21],[3,-22],[1,-19],[-3,-17]]],
       ['#28badd',[[2,-13],[8,-16],[10,-15],[4,-11]]],
     ]},
-  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:2200, duplicate:650, maxKmh:120,
+  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:2200, duplicate:650, maxKmh:120, hp:25, weightKg:112,
     acceleration:6.7, lift:2.55, reach:27, rear:14, front:15, height:22,
     frame:'#3079bd', guard:'#f3f5f8', fender:'#f0f3f8', plate:'#222831',
     motor:'#50555c', pipe:'#bd956a', helmet:'#398dff', badge:'PROGASI', badgeX:-8,
@@ -132,6 +141,7 @@ const player = load();
 const el = id => document.getElementById(id);
 const money = amount => amount.toLocaleString('ru-RU');
 let tab = 'ride';
+let ownedOnly = false;
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(player)); }
   catch { el('notice').textContent = 'Хранилище недоступно. Прогресс сохранится только до закрытия страницы.'; }
@@ -143,13 +153,22 @@ function equip(id) {
   save();
   renderPanels();
 }
-function renderPanels() {
-  el('bike-name').textContent = bikes[player.selected].name;
-  el('catalog').replaceChildren(...bikes.map((bike,id) => {
+function renderCatalog() {
+  const entries = bikes.map((bike,id) => [bike,id]);
+  const visible = ownedOnly ? entries.filter(([,id]) => player.owned.includes(id)) : entries;
+  el('show-all').setAttribute('aria-pressed',String(!ownedOnly));
+  el('show-owned').setAttribute('aria-pressed',String(ownedOnly));
+  el('catalog').replaceChildren(...visible.map(([bike,id]) => {
     const card = document.createElement('article');
     const owned = player.owned.includes(id);
-    card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' + bike.name +
-      '</h3><p class="muted">' + bike.type + ' · ' + bike.maxKmh + ' км/ч</p>' + rarityBadge(bike) + (owned ? '<p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '') + '</div><button></button></div>';
+    const selected = id === player.selected;
+    card.className = selected ? 'bike-card current' : 'bike-card';
+    card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' +
+      bike.name + '</h3><p class="muted">' + bike.type + '</p>' + rarityBadge(bike) +
+      (owned ? '<span class="bike-state">В коллекции</span><p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '') +
+      '</div><button></button></div><dl class="bike-specs"><div><dt>Мощность</dt><dd>' +
+      bike.hp + ' л.с.</dd></div><div><dt>Вес</dt><dd>' + bike.weightKg +
+      ' кг</dd></div><div><dt>Максималка</dt><dd>' + bike.maxKmh + ' км/ч</dd></div></dl>';
     const preview = card.querySelector('canvas');
     preview.setAttribute('aria-label',bike.name);
     const paint = preview.getContext('2d');
@@ -157,8 +176,8 @@ function renderPanels() {
     paint.scale(1.95,1.95);
     drawBike(paint,bike,0,false);
     const button = card.querySelector('button');
-    button.textContent = id === player.selected ? 'Выбран' : owned ? 'Выбрать' : money(bike.price) + ' ◈';
-    button.disabled = id === player.selected || (!owned && player.coins < bike.price);
+    button.textContent = selected ? 'На трассе' : owned ? 'Выбрать' : money(bike.price) + ' ◈';
+    button.disabled = selected || (!owned && player.coins < bike.price);
     button.onclick = () => {
       if (!player.owned.includes(id)) {
         if (player.coins < bike.price) return;
@@ -172,6 +191,11 @@ function renderPanels() {
     };
     return card;
   }));
+}
+
+function renderPanels() {
+  el('bike-name').textContent = bikes[player.selected].name;
+  renderCatalog();
   el('garages').replaceChildren(...garages.map(garage => {
     const card = document.createElement('article');
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
@@ -202,6 +226,14 @@ function renderPanels() {
     return card;
   }));
 }
+el('show-all').onclick = () => {
+  ownedOnly = false;
+  renderCatalog();
+};
+el('show-owned').onclick = () => {
+  ownedOnly = true;
+  renderCatalog();
+};
 const tabs = [...document.querySelectorAll('[data-tab]')];
 tabs.forEach(button => button.onclick = () => {
   tab = button.dataset.tab;
