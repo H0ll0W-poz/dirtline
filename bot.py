@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
+import race
 import wallet
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -182,6 +183,7 @@ class Handler(BaseHTTPRequestHandler):
                 "telegram": "configured" if configured.is_set() else "pending",
                 "stars": wallet.STARS_READY,
                 "ads": wallet.ADS_READY,
+                "race": bool(race.NODE and wallet.DB_READY),
             })
         else:
             self.respond(404, {"status": "not found"})
@@ -231,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
     def receive_wallet_request(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 32000:
+            if not 0 < length <= 48000:
                 raise ValueError
             self.connection.settimeout(8)
             request = json.loads(self.rfile.read(length))
@@ -247,7 +249,14 @@ class Handler(BaseHTTPRequestHandler):
         uid = account["id"]
         action = self.path.removeprefix("/api/wallet/")
         try:
-            if action == "state" and wallet.DB_READY:
+            if action.startswith("race/") and wallet.DB_READY:
+                try:
+                    result = race.request(action.removeprefix("race/"), uid, request)
+                except ValueError:
+                    self.respond(400, {"error": "Некорректная запись заезда."})
+                    return
+                self.respond(409 if "error" in result else 200, result)
+            elif action == "state" and wallet.DB_READY:
                 wallet.claim_grants(uid, account.get("username"))
                 state = wallet.db("state", uid)
                 self.respond(200, {**state, "uid": str(uid), "stars": wallet.STARS_READY,

@@ -47,6 +47,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 #wallet-shop{width:min(calc(100% - 24px),470px);max-height:calc(100% - 24px);padding:17px;border-radius:15px;border:1px solid var(--line);background:#20251d;color:var(--text)}
 #wallet-shop::backdrop{background:#0d110de0}.wallet-packages{display:grid;gap:7px;margin:12px 0}.wallet-packages button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}.wallet-packages small{color:var(--lime)}.wallet-packages strong{text-align:right}.wallet-ad{width:100%;margin-top:7px}.wallet-status{min-height:22px;color:var(--lime);margin:9px 0 0}
 #achievement-notice{position:fixed;z-index:3;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:10px 14px;border:1px solid #6e8849;border-radius:10px;background:#20291b;color:var(--lime);font-weight:750;pointer-events:none}#achievement-notice:empty{display:none}@media(max-width:390px){nav button{font-size:clamp(11px,3.55vw,14px)}}.profile-level{display:flex;align-items:center;gap:12px}.level-number{min-width:65px;padding:8px 10px;text-align:center;border-radius:10px;background:var(--lime);color:#182010;font-weight:900}.profile-level h3{margin:0}.profile-progress{width:100%;height:9px;accent-color:var(--lime);margin:12px 0 3px}.achievement{display:flex;align-items:center;gap:11px}.achievement-icon{color:var(--muted);font-size:20px;min-width:22px;text-align:center}.achievement.done{border-color:#697a45}.achievement.done .achievement-icon{color:var(--lime)}.achievement p{margin:0}.achievement small{display:block;margin-top:3px}
+.ride-combo{margin:8px 0;padding:8px 10px;background:#1a211b;border:1px solid var(--line);border-radius:8px}.ride-combo .row{flex-wrap:wrap;gap:4px 9px}.ride-combo strong{color:var(--lime)}.ride-combo progress{width:100%;height:6px;accent-color:var(--lime);display:block}.ride-combo progress[hidden]{display:none}.record-pop{color:#ffd477;font-weight:900;animation:record-pop .3s ease-out}.combo-pop{animation:record-pop .25s ease-out}@keyframes record-pop{from{transform:scale(.88);opacity:.5}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.record-pop,.combo-pop{animation:none}}.record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.record-grid div{background:#181d16;padding:7px;border-radius:6px}.record-grid dt{color:var(--muted);font-size:11px}.record-grid dd{margin:3px 0 0;font-weight:800}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
@@ -63,6 +64,12 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <section id="ride">
 <div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на трассе"></canvas>
 <div class="hud"><span id="bike-name"></span><span id="map-name"></span><span><b id="speed">0 км/ч</b><small id="gear-rpm" style="display:block;white-space:nowrap"></small></span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
+<div class="ride-combo" aria-label="Комбо">
+  <div class="row"><strong id="combo-multiplier">×1</strong><small id="combo-points">0 очков</small><span id="combo-coins">0 ◈</span></div>
+  <progress id="combo-clock" aria-label="Время до завершения комбо" max="3" hidden></progress>
+  <small id="combo-trick"></small>
+  <span id="wheelie-clock" hidden></span> <span id="record-pop" class="record-pop" role="status" hidden>НОВЫЙ РЕКОРД!</span>
+</div>
 <p id="feedback" aria-live="polite">Зажми газ, чтобы начать заезд.</p>
 <div class="controls">
 <button class="control" data-action="throttle">Газ <small>↑</small></button>
@@ -80,7 +87,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <div id="catalog"></div>
 </section>
 <section id="maps" hidden><h2>Карты</h2><div id="map-catalog"></div></section>
-<section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
+<section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div><article id="garage-records"></article></section>
 <section id="profile" hidden>
 <h2>Профиль</h2>
 <article>
@@ -90,6 +97,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </article>
 <div class="row"><h2>Достижения</h2><small id="profile-count"></small></div>
 <div id="profile-achievements"></div>
+<h2>Личные рекорды</h2><article id="profile-records"></article>
 </section>
 <p id="notice" role="status"></p>
 <p id="achievement-notice" role="status"></p>
@@ -258,13 +266,49 @@ const bikes = [
       ['#294331',[[1,-24],[15,-23],[17,-21],[11,-15],[5,-14]]],
       ['#ebf2da',[[3,-22],[14,-22],[10,-19],[5,-18]]],
     ]},
+  {name:'Honda CR85R', type:'Мотокросс', rarity:'rare', price:270000, duplicate:58000, maxKmh:105, hp:26, weightKg:72, cc:85,
+    acceleration:7.2, gearCount:6, gearRatios:[3.18, 2.4, 1.9, 1.52, 1.24, 1], shiftDuration:0.25, maxRPM:13100, idleRPM:1750,
+    reach:22, rear:11, front:13, height:18, twoStroke:true,
+    frame:'#aab0af', guard:'#f2eee5', fender:'#df3933', plate:'#f2eee5', plateLight:false, rim:'#555e63',
+    motor:'#a6abad', pipe:'#858d90', helmet:'#de3935', badge:'CR85R', badgeX:-13,
+    panels:[
+      ['#df3934',[[-36,-18],[-19,-20],[-10,-19],[-7,-14],[-19,-9],[-28,-14]]],
+      ['#fff0e7',[[-28,-15],[-10,-16],[-17,-10],[-25,-11]]],
+      ['#d52f34',[[-11,-20],[3,-24],[16,-19],[13,-13],[6,-8],[-4,-11]]],
+      ['#faf1e5',[[-3,-17],[12,-20],[15,-18],[6,-13],[-1,-12]]],
+      ['#80282b',[[3,-13],[11,-14],[7,-9],[2,-10]]],
+    ]},
+  {name:'Honda CRF250R', type:'Мотокросс', rarity:'epic', price:550000, duplicate:110000, maxKmh:130, hp:43, weightKg:105, cc:250,
+    acceleration:8.35, gearCount:5, gearRatios:[2.89, 2.11, 1.62, 1.27, 1], shiftDuration:0.25, maxRPM:13700, idleRPM:1850,
+    reach:28, rear:14, front:15, height:22,
+    frame:'#aab0af', guard:'#f2eee5', fender:'#df3933', plate:'#f2eee5', plateLight:false, rim:'#555e63',
+    motor:'#a6abad', pipe:'#858d90', helmet:'#de3935', badge:'CRF250R', badgeX:-13,
+    panels:[
+      ['#df3934',[[-42,-22],[-25,-24],[-10,-23],[-7,-18],[-19,-13],[-34,-18]]],
+      ['#fff0e7',[[-34,-19],[-10,-20],[-17,-14],[-31,-15]]],
+      ['#d52f34',[[-11,-24],[3,-28],[16,-23],[13,-17],[6,-12],[-4,-15]]],
+      ['#faf1e5',[[-3,-21],[12,-24],[15,-22],[6,-17],[-1,-16]]],
+      ['#80282b',[[3,-17],[11,-18],[7,-13],[2,-14]]],
+    ]},
+  {name:'Honda CRF450R', type:'Мотокросс', rarity:'legendary', price:800000, duplicate:135000, maxKmh:145, hp:56, weightKg:110, cc:450,
+    acceleration:8.7, gearCount:5, gearRatios:[2.76, 2.02, 1.57, 1.24, 1], shiftDuration:0.25, maxRPM:11400, idleRPM:1850,
+    reach:29, rear:14, front:16, height:23,
+    frame:'#aab0af', guard:'#f2eee5', fender:'#df3933', plate:'#f2eee5', plateLight:false, rim:'#555e63',
+    motor:'#a6abad', pipe:'#858d90', helmet:'#de3935', badge:'CRF450R', badgeX:-13,
+    panels:[
+      ['#df3934',[[-43,-23],[-26,-25],[-10,-24],[-7,-19],[-19,-14],[-35,-19]]],
+      ['#fff0e7',[[-35,-20],[-10,-21],[-17,-15],[-32,-16]]],
+      ['#d52f34',[[-11,-25],[3,-29],[16,-24],[13,-18],[6,-13],[-4,-16]]],
+      ['#faf1e5',[[-3,-22],[12,-25],[15,-23],[6,-18],[-1,-17]]],
+      ['#80282b',[[3,-18],[11,-19],[7,-14],[2,-15]]],
+    ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
 const rarityOrder = Object.keys(rarities);
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[65,25,3,4,1,0,1,1,0,0,0]},
-  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[30,33,12,14,3,0,3,3,1,1,0]},
-  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[6,19,28,17,9,3,4,4,4,4,2]}
+  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[64,25,3,4,1,0,1,1,0,0,0,1,0,0]},
+  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[28,32,12,14,3,0,3,3,1,1,0,2,1,0]},
+  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[6,17,25,15,9,3,4,4,4,4,2,3,3,1]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -365,6 +409,7 @@ function save() {
   el('cash').textContent = money(player.coins);
 }
 function equip(id) {
+  endRace();
   player.selected = id;
   restart();
   save();
@@ -372,7 +417,7 @@ function equip(id) {
 }
 function renderCatalog() {
   const entries = bikes.map((bike,id) => [bike,id])
-    .sort(([a],[b]) => rarityOrder.indexOf(a.rarity)-rarityOrder.indexOf(b.rarity));
+    .sort(([a],[b]) => rarityOrder.indexOf(a.rarity)-rarityOrder.indexOf(b.rarity) || a.price-b.price);
   const visible = ownedOnly ? entries.filter(([,id]) => player.owned.includes(id)) : entries;
   el('show-all').setAttribute('aria-pressed',String(!ownedOnly));
   el('show-owned').setAttribute('aria-pressed',String(ownedOnly));
@@ -435,6 +480,7 @@ function renderMaps() {
         player.coins -= map.price;
         player.mapsOwned.push(id);
       }
+      endRace();
       player.mapSelected = id;
       clearInput();
       restart();
@@ -468,8 +514,29 @@ function renderProfile() {
   }));
 }
 
+let verifiedRecordsForBike = {duration:0};
+let verifiedRecords = {};
+function renderRecords() {
+  const records = Object.values(verifiedRecords);
+  const overall = records.reduce((all,item) => ({
+    duration:Math.max(all.duration,item.duration),distance:Math.max(all.distance,item.distance),
+    scrapes:Math.max(all.scrapes,item.scrapes),coins:Math.max(all.coins,item.coins),
+    points:Math.max(all.points,item.points),totalTime:all.totalTime+item.totalTime
+  }),emptyRecords());
+  verifiedRecordsForBike = verifiedRecords[bikeId(bikes[player.selected])] ?? emptyRecords();
+  el('profile-records').innerHTML = recordGrid(overall);
+  el('garage-records').innerHTML = '<h3>Рекорды · '+bikes[player.selected].name+'</h3>'+recordGrid(verifiedRecordsForBike);
+}
+function recordGrid(record) {
+  const cells = [['Длиннейшее вилли',record.duration.toFixed(1)+' с'],['Дистанция вилли',record.distance.toFixed(1)+' м'],
+    ['Чирки за вилли',record.scrapes],['Выплата за комбо',money(record.coins)+' ◈'],
+    ['Очки за комбо',record.points],['Всего на заднем',record.totalTime.toFixed(1)+' с']];
+  return '<dl class="record-grid">'+cells.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
+}
+
 function renderPanels() {
   el('bike-name').textContent = bikes[player.selected].name;
+  renderRecords();
   el('map-name').textContent = maps[player.mapSelected].name;
   renderCatalog();
   if (tab === 'maps') renderMaps();
@@ -511,6 +578,7 @@ el('show-owned').onclick = () => {
 const tabs = [...document.querySelectorAll('[data-tab]')];
 tabs.forEach(button => button.onclick = () => {
   if (progressDirty) save();
+  if (tab==='ride' && button.dataset.tab!=='ride') endRace();
   tab = button.dataset.tab;
   clearInput();
   el('notice').textContent = '';
@@ -569,17 +637,111 @@ const trickCoins = {wheeliePerSecond:480, twelve:500, scrape:680, stoppieBase:32
 const twelveAngle = Math.PI*0.47;
 const scrapeResetAngle = 80*Math.PI/180;
 const sparkDuration = 0.39;
+const raceConfig = {step:1/60, minWheelie:0.5, continueSeconds:3, wheelieEvery:5, balanceEvery:3,
+  balanceMin:0.35, balanceMax:0.86, points:{wheelie:1,balance:1,scrape:2,shift:1},
+  multipliers:[[50,3],[30,2.5],[20,2],[10,1.5],[5,1.25],[0,1]]};
+const emptyRecords = () => ({duration:0,distance:0,scrapes:0,coins:0,points:0,totalTime:0});
+const emptyCombo = () => ({points:0,base:0,left:0,last:''});
+const emptyLift = () => ({time:0,distance:0,scrapes:0,balance:0});
 let run;
 function restart() {
   run = {x:0, speed:0, gear:1, rpm:bikes[player.selected].idleRPM, shift:0, throttle:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, sparkX:0, down:0, exhaust:[], exhaustTimer:0,
-    suspension:{front:{travel:0,velocity:0},rear:{travel:0,velocity:0},raised:0}};
+    suspension:{front:{travel:0,velocity:0},rear:{travel:0,velocity:0},raised:0},
+    combo:emptyCombo(), liftRun:emptyLift(), records:emptyRecords(), earned:0,event:0,message:'',recordFlash:0};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
-function reward(label, amount) {
-  player.coins += amount;
-  player.progress.stuntXp += Math.max(1,Math.round(amount/20));
-  save();
-  feedback(label + ' · +' + amount + ' ◈');
+function comboMultiplier(points) {
+  return raceConfig.multipliers.find(([threshold])=>points>=threshold)[1];
+}
+
+function comboPoints(key,label) {
+  run.combo.points += raceConfig.points[key];
+  run.combo.last = label;
+}
+
+function reward(label,amount) {
+  run.combo.base += amount;
+  run.combo.last = label;
+  run.combo.left = raceConfig.continueSeconds;
+  feedback(label + ' · в комбо +' + amount + ' ◈');
+}
+
+function cashCombo() {
+  const {base,points} = run.combo;
+  if (!base) return;
+  const amount = Math.round(base*comboMultiplier(points));
+  run.records.coins = Math.max(run.records.coins,amount);
+  run.records.points = Math.max(run.records.points,points);
+  run.earned += amount;
+  run.message = 'Комбо завершено · +' + amount + ' ◈';
+  run.event++;
+  run.combo = emptyCombo();
+  feedback(run.message);
+}
+
+function finishLift() {
+  const lift = run.liftRun;
+  if (lift.time+1e-8 >= raceConfig.minWheelie) {
+    run.records.duration = Math.max(run.records.duration,lift.time);
+    run.records.distance = Math.max(run.records.distance,lift.distance);
+    run.records.scrapes = Math.max(run.records.scrapes,lift.scrapes);
+    run.records.totalTime += lift.time;
+    run.event++;
+  }
+  run.liftRun = emptyLift();
+}
+
+function advanceRace(dt,bike,gas,lean) {
+  const oldGear = run.gear;
+  const oldScrapes = run.scrapeCount;
+  const hadCombo = run.combo.base || run.combo.points || run.wheelie >= 0.35 || run.twelve;
+  const oldBase = run.combo.base;
+  const wasDown = run.down > 0;
+  updateRide(dt,bike,gas,lean);
+  run.recordFlash = Math.max(0,run.recordFlash-dt);
+  if (!wasDown && run.down > 0) {
+    finishLift();
+    run.combo = emptyCombo();
+    if (hadCombo) {
+      run.message = 'КОМБО ПОТЕРЯНО';
+      feedback(run.message);
+    }
+    run.event++;
+    return;
+  }
+  const lift = run.liftRun;
+  if (run.pitch < (lift.time ? 0 : -0.003) && run.down <= 0) {
+    const before = lift.time;
+    lift.time += dt;
+    lift.distance += run.speed*kmhPerSpeedUnit*dt/3.6;
+    lift.scrapes = Math.max(lift.scrapes,run.scrapeCount);
+    if (Math.floor((lift.time+1e-8)/raceConfig.wheelieEvery) > Math.floor((before+1e-8)/raceConfig.wheelieEvery))
+      comboPoints('wheelie','Вилли '+Math.round(lift.time)+' с');
+    if (-run.pitch >= raceConfig.balanceMin && -run.pitch <= raceConfig.balanceMax) {
+      lift.balance += dt;
+      if (lift.balance+1e-8 >= raceConfig.balanceEvery) {
+        comboPoints('balance','Точка баланса');
+        lift.balance = Math.max(0,lift.balance-raceConfig.balanceEvery);
+      }
+    } else lift.balance=0;
+    if (run.scrapeCount>oldScrapes) comboPoints('scrape','Чирк крылом ×'+run.scrapeCount);
+    if (run.gear!==oldGear) comboPoints('shift','Переключение на '+run.gear+'-ю');
+    if (lift.time >= raceConfig.minWheelie) {
+      const record = Math.max(run.records.duration,verifiedRecordsForBike.duration);
+      if (lift.time>record && (before<raceConfig.minWheelie || before<=record)) run.recordFlash=1.8;
+      if (lift.time > player.progress.bestWheelie) {
+        const reached = player.progress.bestWheelie < 60 && lift.time + 1e-8 >= 60;
+        player.progress.bestWheelie = reached ? Math.max(60,lift.time) : lift.time;
+        if (reached) save();
+      }
+    }
+    return;
+  }
+  if (lift.time) finishLift();
+  if (run.combo.base && oldBase===run.combo.base && run.pitch===0 && run.down<=0) {
+    run.combo.left -= dt;
+    if (run.combo.left<=1e-8) cashCombo();
+  }
 }
 function crash() {
   resetTricks();
@@ -597,7 +759,7 @@ function update(dt) {
   const gas = active('throttle');
   const lean = Number(active('forward')) - Number(active('back'));
   const impactSpeed = Math.abs(run.pitchSpeed);
-  updateRide(dt,bike,gas,lean);
+  advanceRace(dt,bike,gas,lean);
   updateSuspension(dt,gas && lean < 0,!gas && lean > 0,impactSpeed);
   updateExhaust(bike,dt,gas && run.down <= 0);
 }
@@ -721,11 +883,6 @@ function updateRide(dt,bike,gas,lean) {
   }
   if (nextLift >= 0.35 && run.speed > 1.5) {
     run.wheelie += dt;
-    if (run.wheelie > player.progress.bestWheelie) {
-      const reached = player.progress.bestWheelie < 60 && run.wheelie + 1e-8 >= 60;
-      player.progress.bestWheelie = reached ? Math.max(60,run.wheelie) : run.wheelie;
-      if (reached) save();
-    }
     if (!run.twelve) feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
   }
   if (nextLift === 0 && (run.wheelie > 0 || run.twelve)) bankWheelie();
@@ -1386,6 +1543,34 @@ function drawBike(paint,bike,distance,rider,suspension) {
   }
   paint.restore();
 }
+function renderCombo() {
+  const {points,base,left,last} = run.combo;
+  const multiplier = comboMultiplier(points);
+  const badge = el('combo-multiplier');
+  const label = '×'+String(multiplier).replace('.',',');
+  if (badge.textContent !== label) {
+    if (Number(badge.textContent.slice(1).replace(',','.'))<multiplier) {
+      badge.animate?.([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:240});
+      window.navigator?.vibrate?.(40);
+    }
+    badge.textContent=label;
+  }
+  el('combo-points').textContent=points+' очков';
+  const airborne = Math.round(run.wheelie*trickCoins.wheeliePerSecond)+run.scrapeCount*trickCoins.scrape+
+    (run.twelve ? trickCoins.twelve : 0)+(run.stoppie>=0.28 ?
+      trickCoins.stoppieBase+Math.round(run.stoppie*trickCoins.stoppiePerSecond) : 0);
+  el('combo-coins').textContent=money(Math.round((base+airborne)*multiplier))+' ◈';
+  el('combo-trick').textContent=last || run.message || (raceSession ? '' : 'Тренировка · награды после подключения к Telegram');
+  const timer = el('combo-clock');
+  timer.max=raceConfig.continueSeconds;
+  timer.hidden=!(left>0 && run.pitch===0);
+  timer.value=Math.max(0,left);
+  const wheelie = el('wheelie-clock');
+  wheelie.hidden=run.liftRun.time<raceConfig.minWheelie;
+  wheelie.textContent='Вилли '+run.liftRun.time.toFixed(1)+' с';
+  el('record-pop').hidden=run.recordFlash<=0;
+}
+function bikeId(bike) { return bike.name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 const walletDialog = el('wallet-shop');
 const walletStatus = el('wallet-status');
 const walletAd = el('wallet-ad');
@@ -1395,20 +1580,28 @@ let walletState = null;
 let walletBusy = false;
 let adsScript = null;
 
-async function walletRequest(action, data = {}) {
+async function walletRequest(action, data = {}, keepalive = false) {
   const initData = window.Telegram?.WebApp?.initData;
   if (!initData) throw new Error('Для пополнения открой игру через Telegram.');
   const response = await fetch(walletApi+action,{
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...data,initData}), signal:AbortSignal.timeout(18000)
+    body:JSON.stringify({...data,initData}), keepalive, signal:AbortSignal.timeout(18000)
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Пополнение временно недоступно.');
+  if (!response.ok) {
+    const error = new Error(result.error || 'Сервис временно недоступен.');
+    error.code = response.status;
+    throw error;
+  }
   return result;
 }
 
 function applyWalletState(state) {
   walletState = state;
+  applyWalletCredits(state);
+  syncWalletButtons();
+}
+function applyWalletCredits(state) {
   const previous = player.walletCredits[state.uid];
   const applied = Number.isSafeInteger(previous) && previous >= 0 ? previous : 0;
   if (Number.isSafeInteger(state.credits) && state.credits > applied) {
@@ -1417,7 +1610,6 @@ function applyWalletState(state) {
     save();
     renderPanels();
   }
-  syncWalletButtons();
 }
 
 function syncWalletButtons() {
@@ -1531,6 +1723,115 @@ walletAd.onclick = async () => {
 };
 
 
+let raceSession = null;
+let raceStarting = null;
+let closingRace = null;
+let retryRaceAt = 0;
+let frameRemainder = 0;
+let startedRaceGeneration = 0;
+
+function applyRaceResult(result, session) {
+  if (result.records) {
+    for (const [id,record] of Object.entries(result.records)) {
+      const old = verifiedRecords[id] ?? emptyRecords();
+      verifiedRecords[id] = Object.fromEntries(Object.keys(old).map(key=>[key,Math.max(old[key],record[key])]));
+    }
+    renderRecords();
+  }
+  if (session && result.earned > session.paid) {
+    player.progress.stuntXp += Math.round(result.earned/20)-Math.round(session.paid/20);
+    session.paid = result.earned;
+    save();
+  }
+  applyWalletCredits(result);
+}
+
+function startRace() {
+  const bike = bikes[player.selected];
+  if (!window.Telegram?.WebApp?.initData || raceStarting || closingRace || Date.now()<retryRaceAt) return;
+  const generation = startedRaceGeneration;
+  raceStarting = walletRequest('race/start',{bike:bikeId(bike)}).then(({session}) => {
+    if (generation!==startedRaceGeneration || bike!==bikes[player.selected] || tab!=='ride') return;
+    restart();
+    frameRemainder=0;
+    raceSession={id:session,sequence:0,inputs:[],frames:0,paid:0,flight:null,closing:false,lastEvent:0};
+  }).catch(()=>{retryRaceAt=Date.now()+10000;}).finally(()=>{raceStarting=null;});
+}
+
+function recordFrame(session,mask) {
+  const last = session.inputs.at(-1);
+  if (last && last[0]===mask && last[1]<255) last[1]++;
+  else session.inputs.push([mask,1]);
+  session.frames++;
+}
+
+async function submitRace(session) {
+  if (session.flight) return session.flight;
+  if (!session.frames && !session.closing) return;
+  const inputs = session.inputs.splice(0,2500);
+  const frames = inputs.reduce((total,row)=>total+row[1],0);
+  session.frames-=frames;
+  const close = session.closing && session.frames===0;
+  session.flight = (async()=>{
+    for(let attempt=0;attempt<3;attempt++) {
+      try {
+        const result = await walletRequest('race/submit',{
+          session:session.id,sequence:session.sequence,inputs,close
+        },close);
+        if (result.ticks!==session.sequence+frames) throw Object.assign(new Error('session'),{code:409});
+        session.sequence=result.ticks;
+        applyRaceResult(result,session);
+        return;
+      } catch(error) {
+        if (error.code===409 && error.message!=='timing') break;
+        if (attempt<2) await new Promise(resolve=>setTimeout(resolve,750*(attempt+1)));
+      }
+    }
+    session.failed=true;
+    if (raceSession===session) {
+      raceSession=null;
+      retryRaceAt=Date.now()+10000;
+      run.message='Связь с сервером потеряна · заезд не подтверждён';
+    }
+  })().finally(()=>{session.flight=null;});
+  return session.flight;
+}
+
+function endRace() {
+  startedRaceGeneration++;
+  const session=raceSession;
+  raceSession=null;
+  frameRemainder=0;
+  if (!session) return;
+  session.closing=true;
+  const inFlight=session.flight;
+  closingRace=(async()=>{
+    if (inFlight) await inFlight;
+    if (!session.failed) await submitRace(session);
+    while (!session.failed && session.frames>0) await submitRace(session);
+  })().finally(()=>{closingRace=null;});
+}
+
+function runRaceFrame(seconds) {
+  if (!raceSession) startRace();
+  frameRemainder+=seconds;
+  while (frameRemainder>=raceConfig.step) {
+    frameRemainder-=raceConfig.step;
+    const session=raceSession;
+    if (session) {
+      if (session.frames>=6500 && session.flight) {frameRemainder=0;break;}
+      const mask=Number(active('throttle'))+2*Number(active('forward'))+4*Number(active('back'));
+      recordFrame(session,mask);
+    }
+    update(raceConfig.step);
+  }
+  const session=raceSession;
+  if (session && !session.flight && (session.lastEvent!==run.event || session.frames>=6000 || session.inputs.length>=2300)) {
+    session.lastEvent=run.event;
+    submitRace(session);
+  }
+}
+
 restart();
 save();
 renderPanels();
@@ -1539,8 +1840,10 @@ let lastProgressSave=0;
 function frame(now) {
   const riding = tab==='ride' && !walletDialog.open && !document.hidden;
   if (riding) {
-    update(last ? Math.min((now-last)/1000,0.033) : 0);
+    const elapsed=last ? (now-last)/1000 : 0;
+    runRaceFrame(elapsed<=0.1 ? elapsed : 0);
     draw();
+    renderCombo();
     if (progressDirty && now-lastProgressSave >= 2500) {
       save();
       lastProgressSave = now;
@@ -1551,12 +1854,15 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 document.addEventListener('visibilitychange',() => { if (document.hidden && progressDirty) save(); });
-window.addEventListener('pagehide',() => { if (progressDirty) save(); });
+window.addEventListener('pagehide',() => { endRace(); if (progressDirty) save(); });
 window.addEventListener('load',() => {
   const webApp=window.Telegram?.WebApp;
   webApp?.ready();
   webApp?.expand();
-  if (webApp?.initData) refreshWallet().catch(() => {});
+  if (webApp?.initData) {
+    refreshWallet().catch(() => {});
+    walletRequest('race/stats').then(result=>applyRaceResult(result)).catch(()=>{});
+  }
 });
 </script>
 </body>
