@@ -130,12 +130,24 @@ const bikes = [
       ['#3d8beb',[[-11,-23],[4,-26],[13,-22],[16,-20],[4,-21],[-4,-19]]],
       ['#e7edf5',[[8,-17],[15,-19],[13,-14],[7,-13]]],
     ]},
+  {name:'Yamaha YZ85', type:'Мотокросс', rarity:'rare', price:1450, duplicate:450, maxKmh:105, hp:29, weightKg:73,
+    acceleration:7.3, lift:2.72, reach:22, rear:11, front:13, height:18,
+    frame:'#535d66', guard:'#263e8c', fender:'#3158c3', plate:'#2545a6', plateLight:false, rim:'#283e93',
+    motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13,
+    panels:[
+      ['#2747ab',[[-34,-19],[-20,-21],[-9,-19],[-7,-15],[-16,-12],[-26,-14],[-30,-17]]],
+      ['#4767d1',[[-34,-19],[-21,-20],[-11,-18],[-18,-17],[-31,-18]]],
+      ['#213571',[[-28,-16],[-16,-16],[-10,-14],[-16,-12],[-23,-13]]],
+      ['#3155bd',[[-10,-20],[4,-23],[13,-20],[11,-15],[4,-10],[-3,-11],[-8,-15]]],
+      ['#3d64ce',[[-8,-20],[4,-22],[12,-20],[7,-17],[-1,-17]]],
+      ['#1b2b64',[[-5,-16],[7,-17],[11,-16],[5,-11],[-2,-12]]],
+    ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:210, chances:[70,27,3]},
-  {name:'Дешёвый гараж', style:'metal', cost:440, chances:[40,48,12]},
-  {name:'Дорогой гараж', style:'modern', cost:800, chances:[12,48,40]}
+  {name:'Ветхий гараж', style:'wood', cost:210, chances:[68,25,3,4]},
+  {name:'Дешёвый гараж', style:'metal', cost:440, chances:[36,38,12,14]},
+  {name:'Дорогой гараж', style:'modern', cost:800, chances:[10,25,40,25]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -778,7 +790,7 @@ function drawBike(paint,bike,distance,rider) {
   for (const [x,r] of [[rear,bike.rear],[front,bike.front]]) {
     const y = 15-r;
     disk(x,y,r,'#101410');
-    disk(x,y,r-3,'#9b9e91');
+    disk(x,y,r-3,bike.rim ?? '#9b9e91');
     disk(x,y,r-4,'#242b25');
     paint.save();
     paint.translate(x,y);
@@ -821,8 +833,10 @@ function drawBike(paint,bike,distance,rider) {
   polygon(paint,bike.fender,[[stem-4,seat+2],[front+4,seat+3],[front+12,seat+7],[front+14,seat+10],[front+4,seat+7],[stem-4,seat+6]]);
   polygon(paint,bike.frame,[[front-1,seat+5],[front+4,seat+5],[front+10,seat+8],[front+4,seat+6.6]]);
   polygon(paint,bike.plate,[[stem-5,seat-7],[stem+3,seat-7],[stem+7,seat-3],[stem+5,seat+3],[stem-1,seat+3]]);
-  polygon(paint,'#172029',[[stem+2,seat-3],[stem+5,seat-3],[stem+4,seat+1],[stem+1,seat+1]]);
-  line([[stem+2.7,seat-2.6],[stem+4,seat-2.6]],'#d5e0dc',0.85);
+  if (bike.plateLight !== false) {
+    polygon(paint,'#172029',[[stem+2,seat-3],[stem+5,seat-3],[stem+4,seat+1],[stem+1,seat+1]]);
+    line([[stem+2.7,seat-2.6],[stem+4,seat-2.6]],'#d5e0dc',0.85);
+  }
   line([[stem-5,seat-9],[stem-9,seat-8]],bike.helmet,1.8);
 
   for(const [color,points] of bike.panels) polygon(paint,color,points);
