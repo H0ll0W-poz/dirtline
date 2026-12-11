@@ -46,6 +46,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding:0;width:38px;height:38px;border-radius:50%;font-size:25px;line-height:1;background:var(--lime);color:#182010}
 #wallet-shop{width:min(calc(100% - 24px),470px);max-height:calc(100% - 24px);padding:17px;border-radius:15px;border:1px solid var(--line);background:#20251d;color:var(--text)}
 #wallet-shop::backdrop{background:#0d110de0}.wallet-packages{display:grid;gap:7px;margin:12px 0}.wallet-packages button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}.wallet-packages small{color:var(--lime)}.wallet-packages strong{text-align:right}.wallet-ad{width:100%;margin-top:7px}.wallet-status{min-height:22px;color:var(--lime);margin:9px 0 0}
+#achievement-notice{position:fixed;z-index:3;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:10px 14px;border:1px solid #6e8849;border-radius:10px;background:#20291b;color:var(--lime);font-weight:750;pointer-events:none}#achievement-notice:empty{display:none}@media(max-width:390px){nav button{font-size:clamp(11px,3.55vw,14px)}}.profile-level{display:flex;align-items:center;gap:12px}.level-number{min-width:65px;padding:8px 10px;text-align:center;border-radius:10px;background:var(--lime);color:#182010;font-weight:900}.profile-level h3{margin:0}.profile-progress{width:100%;height:9px;accent-color:var(--lime);margin:12px 0 3px}.achievement{display:flex;align-items:center;gap:11px}.achievement-icon{color:var(--muted);font-size:20px;min-width:22px;text-align:center}.achievement.done{border-color:#697a45}.achievement.done .achievement-icon{color:var(--lime)}.achievement p{margin:0}.achievement small{display:block;margin-top:3px}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
@@ -57,6 +58,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <button data-tab="shop" aria-pressed="false" aria-controls="shop">Мотики</button>
 <button data-tab="maps" aria-pressed="false" aria-controls="maps">Карты</button>
 <button data-tab="cases" aria-pressed="false" aria-controls="cases">Гаражи</button>
+<button data-tab="profile" aria-pressed="false" aria-controls="profile">Профиль</button>
 </nav>
 <section id="ride">
 <div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на трассе"></canvas>
@@ -79,7 +81,18 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </section>
 <section id="maps" hidden><h2>Карты</h2><div id="map-catalog"></div></section>
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
+<section id="profile" hidden>
+<h2>Профиль</h2>
+<article>
+  <div class="profile-level"><span id="profile-level" class="level-number"></span><h3 id="profile-rank"></h3></div>
+  <progress id="profile-xp" class="profile-progress" aria-label="Опыт до следующего уровня"></progress>
+  <small id="profile-xp-label"></small>
+</article>
+<div class="row"><h2>Достижения</h2><small id="profile-count"></small></div>
+<div id="profile-achievements"></div>
+</section>
 <p id="notice" role="status"></p>
+<p id="achievement-notice" role="status"></p>
 </main>
 <dialog id="wallet-shop" aria-labelledby="wallet-title">
   <div class="row"><h2 id="wallet-title">Пополнить баланс</h2><button id="wallet-close" type="button" aria-label="Закрыть">×</button></div>
@@ -110,7 +123,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 'use strict';
 const kmhPerSpeedUnit = 13;
 const bikes = [
-  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:90_000, duplicate:8_000, maxKmh:75, hp:9, weightKg:72,
+  {name:'Kayo TT125', madeInChina:true, type:'Питбайк', rarity:'common', price:90_000, duplicate:8_000, maxKmh:75, hp:9, weightKg:72,
     acceleration:4.08, lift:2.65, reach:20, rear:10, front:12, height:16,
     frame:'#f27832', guard:'#f2f1e9', fender:'#f2f1e9', plate:'#f5f5ec',
     motor:'#a4a19a', pipe:'#929799', helmet:'#f27832', badge:'TT', badgeX:1,
@@ -122,7 +135,7 @@ const bikes = [
       ['#f27832',[[-10,-17],[-1,-13],[9,-18],[13,-16],[6,-12],[-4,-11]]],
       ['#242629',[[-8,-18],[-2,-16],[8,-19],[11,-17],[-1,-13]]],
     ]},
-  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:120_000, duplicate:18_000, maxKmh:110, hp:21, weightKg:105,
+  {name:'Kayo K1', madeInChina:true, type:'Эндуро', rarity:'rare', price:120_000, duplicate:18_000, maxKmh:110, hp:21, weightKg:105,
     acceleration:4.64, lift:2.3, reach:25, rear:13, front:15, height:20,
     frame:'#4d5457', guard:'#ef7c25', fender:'#faf7ed', plate:'#ff8b25',
     motor:'#a9aeb0', pipe:'#464849', helmet:'#f47b25', badge:'K1', badgeX:-2,
@@ -136,7 +149,7 @@ const bikes = [
       ['#20262a',[[-4,-21],[3,-22],[1,-19],[-3,-17]]],
       ['#28badd',[[2,-13],[8,-16],[10,-15],[4,-11]]],
     ]},
-  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'rare', price:160_000, duplicate:30_000, maxKmh:120, hp:25, weightKg:112,
+  {name:'Progasi Super Max 300 PRO', madeInChina:true, type:'Эндуро · синий', rarity:'rare', price:160_000, duplicate:30_000, maxKmh:120, hp:25, weightKg:112,
     acceleration:5.36, lift:2.55, reach:27, rear:14, front:15, height:22,
     frame:'#3079bd', guard:'#f3f5f8', fender:'#f0f3f8', plate:'#222831',
     motor:'#50555c', pipe:'#bd956a', helmet:'#398dff', badge:'PROGASI', badgeX:-8,
@@ -205,10 +218,42 @@ const maps = [
   {name:'Зимняя деревня', price:75_000, kind:'village', winter:true, sky:['#687c9d','#dce9ec'], detail:'Сугробы, ели и тёплый свет в окнах'},
 ];
 
+const ranks = [[91,'Тру нигга'],[51,'Стантер'],[26,'Райдер'],[6,'Мотолюбитель'],[1,'Новичок']];
+const secondStrokeIds = bikes.flatMap((bike,id) => bike.twoStroke ? [id] : []);
+const achievements = [
+  {id:'china', name:'Китай не подведёт', description:'Проехать 100 км на китайском мотоцикле', goal:100_000,
+    value:p=>p.progress.chinaMeters, format:n=>Math.floor(n/1000)+' км'},
+  {id:'wheelie', name:'На точке', description:'Продержать одно вилли 60 секунд', goal:60,
+    value:p=>p.progress.bestWheelie, format:n=>Math.floor(n)+' с'},
+  {id:'two-stroke', name:'Двухтактный наркоман', description:'Собрать все 2Т мотоциклы', goal:secondStrokeIds.length,
+    value:p=>secondStrokeIds.filter(id=>p.owned.includes(id)).length, format:n=>String(n)},
+  {id:'level50', name:'Батя эндуро', description:'Достичь 50 уровня', goal:50,
+    value:p=>levelFromXp(totalXp(p)), format:n=>String(n)},
+  {id:'million', name:'Миллионер', description:'Накопить 1 000 000 ◈ на балансе', goal:1_000_000,
+    value:p=>p.coins, format:n=>money(n)+' ◈'},
+  {id:'top-speed', name:'До отсечки', description:'Достичь максимальной скорости выбранного мотоцикла', goal:1,
+    value:p=>p.progress.topSpeed ? 1 : 0, format:n=>String(n)},
+];
+
+function readProgress(saved) {
+  const validNumber = value => Number.isFinite(value) && value >= 0 ? Math.min(value,Number.MAX_SAFE_INTEGER) : 0;
+  return {meters:validNumber(saved?.meters), chinaMeters:validNumber(saved?.chinaMeters),
+    bestWheelie:validNumber(saved?.bestWheelie), stuntXp:validNumber(saved?.stuntXp),
+    topSpeed:saved?.topSpeed === true, unlocked:Array.isArray(saved?.unlocked) ?
+      achievements.filter(item=>saved.unlocked.includes(item.id)).map(item=>item.id) : []};
+}
+
+function totalXp(p) { return Math.floor(p.progress.meters/20)+Math.floor(p.progress.stuntXp); }
+function xpAtLevel(level) { return 100*(level-1)+10*(level-1)*(level-2); }
+function levelFromXp(xp) {
+  const estimate = 1+Math.floor((Math.sqrt(8100+40*xp)-90)/20);
+  return xpAtLevel(estimate+1) <= xp ? estimate+1 : estimate;
+}
+
 const storageKey = 'dirtline.v3';
 const legacyCoinScale = 70;
 function load() {
-  const starter = {coins:24_000, owned:[0], selected:0, walletCredits:{}, mapsOwned:[0], mapSelected:0};
+  const starter = {coins:24_000, owned:[0], selected:0, walletCredits:{}, mapsOwned:[0], mapSelected:0, progress:readProgress()};
   try {
     const current = localStorage.getItem(storageKey);
     const previous = current === null ? localStorage.getItem('dirtline.v2') : null;
@@ -225,7 +270,7 @@ function load() {
     const mapsOwned = Array.isArray(saved.mapsOwned) ?
       [...new Set([0,...saved.mapsOwned.filter(id => Number.isInteger(id) && maps[id])])] : [0];
     const mapSelected = mapsOwned.includes(saved.mapSelected) ? saved.mapSelected : 0;
-    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0, mapsOwned, mapSelected,
+    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0, mapsOwned, mapSelected, progress:readProgress(saved.progress),
       walletCredits: saved.walletCredits && typeof saved.walletCredits === 'object' && !Array.isArray(saved.walletCredits) ?
         saved.walletCredits : {}};
   } catch { return starter; }
@@ -235,8 +280,22 @@ const el = id => document.getElementById(id);
 const money = amount => amount.toLocaleString('ru-RU');
 let tab = 'ride';
 let ownedOnly = false;
+let progressDirty = false;
+let achievementNoticeTimer;
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(player)); }
+  const justUnlocked = achievements.filter(item =>
+    !player.progress.unlocked.includes(item.id) && item.value(player) >= item.goal);
+  if (justUnlocked.length) {
+    player.progress.unlocked.push(...justUnlocked.map(item=>item.id));
+    const notice = el('achievement-notice');
+    notice.textContent = 'Достижение: '+justUnlocked.map(item=>item.name).join(', ');
+    clearTimeout(achievementNoticeTimer);
+    achievementNoticeTimer = setTimeout(()=>{ notice.textContent = ''; },4500);
+  }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(player));
+    progressDirty = false;
+  }
   catch { el('notice').textContent = 'Хранилище недоступно. Прогресс сохранится только до закрытия страницы.'; }
   el('cash').textContent = money(player.coins);
 }
@@ -320,11 +379,34 @@ function renderMaps() {
   }));
 }
 
+function renderProfile() {
+  const xp = totalXp(player);
+  const level = levelFromXp(xp);
+  const xpHere = xp-xpAtLevel(level);
+  const next = xpAtLevel(level+1)-xpAtLevel(level);
+  el('profile-level').textContent = 'Ур. '+level;
+  el('profile-rank').textContent = ranks.find(([min])=>level>=min)[1];
+  el('profile-xp').max = next;
+  el('profile-xp').value = xpHere;
+  el('profile-xp-label').textContent = money(xpHere)+' / '+money(next)+' XP до следующего уровня';
+  el('profile-count').textContent = player.progress.unlocked.length+' / '+achievements.length;
+  el('profile-achievements').replaceChildren(...achievements.map(item => {
+    const complete = player.progress.unlocked.includes(item.id);
+    const card = document.createElement('article');
+    card.className = complete ? 'achievement done' : 'achievement';
+    card.innerHTML = '<span class="achievement-icon" aria-hidden="true">'+(complete ? '✓' : '◇')+
+      '</span><div><h3>«'+item.name+'»</h3><p class="muted">'+item.description+'</p><small>'+
+      (complete ? 'Получено' : item.format(Math.min(item.goal,item.value(player)))+' / '+item.format(item.goal))+'</small></div>';
+    return card;
+  }));
+}
+
 function renderPanels() {
   el('bike-name').textContent = bikes[player.selected].name;
   el('map-name').textContent = maps[player.mapSelected].name;
   renderCatalog();
   if (tab === 'maps') renderMaps();
+  if (tab === 'profile') renderProfile();
   el('garages').replaceChildren(...garages.map(garage => {
     const card = document.createElement('article');
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
@@ -361,6 +443,7 @@ el('show-owned').onclick = () => {
 };
 const tabs = [...document.querySelectorAll('[data-tab]')];
 tabs.forEach(button => button.onclick = () => {
+  if (progressDirty) save();
   tab = button.dataset.tab;
   clearInput();
   el('notice').textContent = '';
@@ -426,6 +509,7 @@ function restart() {
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
   player.coins += amount;
+  player.progress.stuntXp += Math.max(1,Math.round(amount/20));
   save();
   feedback(label + ' · +' + amount + ' ◈');
 }
@@ -487,6 +571,16 @@ function updateRide(dt,bike,gas,lean) {
   const accelerationOnRoad = gas ? bike.acceleration : braking ? -3.2 : -1.65;
   run.speed = Math.max(0,Math.min(bike.maxKmh/kmhPerSpeedUnit,before + accelerationOnRoad*dt));
   run.x += run.speed*57*dt;
+  if (run.speed > 0 && dt > 0) {
+    const meters = (before+run.speed)*0.5*kmhPerSpeedUnit*dt/3.6;
+    player.progress.meters += meters;
+    if (bike.madeInChina) player.progress.chinaMeters += meters;
+    progressDirty = true;
+    if (!player.progress.topSpeed && run.speed >= bike.maxKmh/kmhPerSpeedUnit) {
+      player.progress.topSpeed = true;
+      save();
+    }
+  }
   if (run.pitch > 0 || (run.pitch === 0 && braking && before >= 2.8)) {
     updateStoppie(dt,braking);
     return;
@@ -519,6 +613,11 @@ function updateRide(dt,bike,gas,lean) {
   }
   if (nextLift >= 0.35 && run.speed > 1.5) {
     run.wheelie += dt;
+    if (run.wheelie > player.progress.bestWheelie) {
+      const reached = player.progress.bestWheelie < 60 && run.wheelie + 1e-8 >= 60;
+      player.progress.bestWheelie = reached ? Math.max(60,run.wheelie) : run.wheelie;
+      if (reached) save();
+    }
     if (!run.twelve) feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
   }
   if (nextLift === 0 && (run.wheelie > 0 || run.twelve)) bankWheelie();
@@ -1304,15 +1403,22 @@ restart();
 save();
 renderPanels();
 let last=0;
+let lastProgressSave=0;
 function frame(now) {
   if (tab==='ride' && !walletDialog.open && !document.hidden) {
     update(last ? Math.min((now-last)/1000,0.033) : 0);
     draw();
+    if (progressDirty && now-lastProgressSave >= 2500) {
+      save();
+      lastProgressSave = now;
+    }
   }
   last=now;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',() => { if (document.hidden && progressDirty) save(); });
+window.addEventListener('pagehide',() => { if (progressDirty) save(); });
 window.addEventListener('load',() => {
   const webApp=window.Telegram?.WebApp;
   webApp?.ready();
