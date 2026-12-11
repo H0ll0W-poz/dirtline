@@ -14,6 +14,7 @@ BIKES = {
     "kayo-tt125", "kayo-k1", "progasi-super-max-300-pro", "yamaha-yz85", "yamaha-yz125",
     "yamaha-yz450f", "kawasaki-kx85", "kawasaki-kx112", "kawasaki-kx250f", "yamaha-yz250f",
     "kawasaki-kx450f", "honda-cr85r", "honda-crf250r", "honda-crf450r",
+    "yamaha-yz450f-monster-energy-edition", "fantic-xxf-450",
 }
 ROOT = Path(__file__).resolve().parent
 NODE = shutil.which("node")
@@ -27,7 +28,10 @@ def request(action, uid, body):
         bike = body.get("bike")
         if not isinstance(bike, str) or bike not in BIKES:
             raise ValueError("Invalid bike")
-        return wallet.db_call("dirtline_race", uid, action="start", session=str(uuid.uuid4()), bike_id=bike)
+        raw_instance = body.get("instance")
+        instance = str(uuid.UUID(raw_instance)) if isinstance(raw_instance,str) else None
+        return wallet.db_call("dirtline_market",uid,action="ride",request_id=str(uuid.uuid4()),
+                              subject=bike,instance=instance)
     if action != "submit":
         raise ValueError("Invalid action")
     session = body.get("session")

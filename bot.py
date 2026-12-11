@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
+import market
 import race
 import wallet
 
@@ -249,7 +250,14 @@ class Handler(BaseHTTPRequestHandler):
         uid = account["id"]
         action = self.path.removeprefix("/api/wallet/")
         try:
-            if action.startswith("race/") and wallet.DB_READY:
+            if action.startswith("market/") and wallet.DB_READY:
+                try:
+                    result = market.request(action.removeprefix("market/"), account, request)
+                except (ValueError, TypeError):
+                    self.respond(400, {"error": "Некорректный запрос рынка."})
+                    return
+                self.respond(409 if "error" in result else 200, result)
+            elif action.startswith("race/") and wallet.DB_READY:
                 try:
                     result = race.request(action.removeprefix("race/"), uid, request)
                 except ValueError:

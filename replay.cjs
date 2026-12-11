@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const html = fs.readFileSync(require('node:path').join(__dirname,'public','index.html'),'utf8');
 const game = html.split('<script>').at(-1).split('</script>')[0];
 const context = new Proxy({}, {get:(_,key) => /Gradient/.test(key) ? () => ({addColorStop(){}}) : () => {}});
-const mock = () => ({querySelector:mock,getContext:()=>context,replaceChildren(){},setAttribute(){},addEventListener(){}});
+const mock = () => ({querySelector:mock,querySelectorAll:()=>[],getContext:()=>context,replaceChildren(){},append(){},setAttribute(){},addEventListener(){}});
 const input = JSON.parse(fs.readFileSync(0,'utf8'));
 const sandbox = vm.createContext({input,assert,clearTimeout(){},setTimeout(){},
   window:{addEventListener(){}},document:{getElementById:mock,createElement:mock,querySelectorAll:()=>[],addEventListener(){}},

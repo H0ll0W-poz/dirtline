@@ -48,17 +48,17 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 #wallet-shop::backdrop{background:#0d110de0}.wallet-packages{display:grid;gap:7px;margin:12px 0}.wallet-packages button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}.wallet-packages small{color:var(--lime)}.wallet-packages strong{text-align:right}.wallet-ad{width:100%;margin-top:7px}.wallet-status{min-height:22px;color:var(--lime);margin:9px 0 0}
 #achievement-notice{position:fixed;z-index:3;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;padding:10px 14px;border:1px solid #6e8849;border-radius:10px;background:#20291b;color:var(--lime);font-weight:750;pointer-events:none}#achievement-notice:empty{display:none}@media(max-width:390px){nav button{font-size:clamp(11px,3.55vw,14px)}}.profile-level{display:flex;align-items:center;gap:12px}.level-number{min-width:65px;padding:8px 10px;text-align:center;border-radius:10px;background:var(--lime);color:#182010;font-weight:900}.profile-level h3{margin:0}.profile-progress{width:100%;height:9px;accent-color:var(--lime);margin:12px 0 3px}.achievement{display:flex;align-items:center;gap:11px}.achievement-icon{color:var(--muted);font-size:20px;min-width:22px;text-align:center}.achievement.done{border-color:#697a45}.achievement.done .achievement-icon{color:var(--lime)}.achievement p{margin:0}.achievement small{display:block;margin-top:3px}
 .ride-combo{margin:8px 0;padding:8px 10px;background:#1a211b;border:1px solid var(--line);border-radius:8px}.ride-combo .row{flex-wrap:wrap;gap:4px 9px}.ride-combo strong{color:var(--lime)}.ride-combo progress{width:100%;height:6px;accent-color:var(--lime);display:block}.ride-combo progress[hidden]{display:none}.record-pop{color:#ffd477;font-weight:900;animation:record-pop .3s ease-out}.combo-pop{animation:record-pop .25s ease-out}@keyframes record-pop{from{transform:scale(.88);opacity:.5}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.record-pop,.combo-pop{animation:none}}.record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.record-grid div{background:#181d16;padding:7px;border-radius:6px}.record-grid dt{color:var(--muted);font-size:11px}.record-grid dd{margin:3px 0 0;font-weight:800}
+.market-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.market-filters label{display:grid;gap:4px;color:var(--muted);font-size:12px}.market-filters input,.market-filters select,.market-form input,.market-form select{min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:#181d16}.market-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px}.market-form button{grid-column:span 2}.market-form label{font-size:12px;color:var(--muted)}.auction-card button{flex-shrink:0}.exclusive{color:#d8f78b;font-weight:850;font-size:12px;margin-left:6px}.market-balance{color:var(--lime);font-weight:850}.market-notices button{padding:6px 9px}.exclusive-draw #reveal-name{color:#ffe49e;text-shadow:0 0 16px #f4bc45}.exclusive-draw #reveal-prize{animation:exclusive-reveal .6s ease-out}@keyframes exclusive-reveal{from{transform:scale(.88);filter:brightness(1.75)}to{transform:scale(1);filter:brightness(1)}}@media(prefers-reduced-motion:reduce){.exclusive-draw #reveal-prize{animation:none}}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>DIRTLINE</h1><small>ЭНДУРО / МОТОКРОСС</small></div><div class="wallet-wrap"><div class="wallet"><span aria-hidden="true">◈</span> <span id="cash" aria-label="Игровые монеты">0</span></div><button id="wallet-plus" class="wallet-plus" aria-label="Пополнить баланс" aria-haspopup="dialog">+</button></div></header>
+<header><div><h1>DIRTLINE</h1><small>ЭНДУРО / МОТОКРОСС</small></div><div class="wallet-wrap"><div class="wallet"><span aria-hidden="true">◈</span> <span id="cash" aria-label="Монеты старого баланса" title="Старый баланс">0</span></div><button id="wallet-plus" class="wallet-plus" aria-label="Пополнить баланс" aria-haspopup="dialog">+</button></div></header>
 <nav aria-label="Разделы игры">
 <button data-tab="ride" aria-pressed="true" aria-controls="ride">Трасса</button>
-<button data-tab="shop" aria-pressed="false" aria-controls="shop">Мотики</button>
+<button data-tab="market" aria-pressed="false" aria-controls="market">Рынок</button>
 <button data-tab="maps" aria-pressed="false" aria-controls="maps">Карты</button>
-<button data-tab="cases" aria-pressed="false" aria-controls="cases">Гаражи</button>
 <button data-tab="profile" aria-pressed="false" aria-controls="profile">Профиль</button>
 </nav>
 <section id="ride">
@@ -78,7 +78,17 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </div>
 <p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Тормоз» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для каждого следующего чирка опусти мотик до 80° или ниже, затем снова коснись крылом дороги. Для стоппи разгонись, отпусти газ, зажми «Тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
 </section>
-<section id="shop" hidden>
+<section id="market" hidden>
+<div class="row"><h2>Рынок</h2><span class="market-balance" id="market-funds"></span></div>
+<p class="muted" id="market-state"></p>
+<div class="catalog-filters" aria-label="Разделы рынка">
+  <button data-market="shop" aria-controls="shop" aria-pressed="true">Мотики</button>
+  <button data-market="cases" aria-controls="cases" aria-pressed="false">Гаражи</button>
+  <button data-market="auction" aria-controls="auction" aria-pressed="false">Аукцион</button>
+</div>
+<p id="market-feedback" role="status"></p>
+<div id="market-notices" class="market-notices"></div>
+<section id="shop">
 <h2>Мотоциклы</h2>
 <div class="catalog-filters" aria-label="Фильтр мотоциклов">
 <button id="show-all" type="button" aria-pressed="true" aria-controls="catalog">Все</button>
@@ -86,8 +96,29 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </div>
 <div id="catalog"></div>
 </section>
+<section id="cases" hidden><h2>Гаражи с призами</h2><div id="garages"></div><article id="garage-records"></article></section>
+<section id="auction" hidden>
+<h2>Аукцион</h2>
+<article>
+  <h3>Выставить мотик</h3>
+  <form id="auction-form" class="market-form">
+    <label>Мотоцикл<select id="auction-bike" required></select></label>
+    <label>Цена, ◈<input id="auction-price" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required></label>
+    <button class="primary" type="submit" id="auction-list">Выставить</button>
+  </form>
+  <small>Комиссия 5%. Последний доступный мотик выставить нельзя.</small>
+</article>
+<div class="market-filters">
+  <label>Поиск<input id="auction-search" type="search" placeholder="Название модели"></label>
+  <label>Производитель<select id="auction-make"><option value="">Все</option></select></label>
+  <label>Редкость<select id="auction-rarity"><option value="">Все</option></select></label>
+  <label>Сортировка<select id="auction-sort"><option value="date">Сначала новые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select></label>
+</div>
+<label><input id="auction-mine" type="checkbox"> Мои объявления</label>
+<div id="auction-listings"></div>
+</section>
+</section>
 <section id="maps" hidden><h2>Карты</h2><div id="map-catalog"></div></section>
-<section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div><article id="garage-records"></article></section>
 <section id="profile" hidden>
 <h2>Профиль</h2>
 <article>
@@ -302,13 +333,37 @@ const bikes = [
       ['#faf1e5',[[-3,-22],[12,-25],[15,-23],[6,-18],[-1,-17]]],
       ['#80282b',[[3,-18],[11,-19],[7,-14],[2,-15]]],
     ]},
+  {name:'Yamaha YZ450F Monster Energy Edition', type:'Мотокросс', rarity:'legendary', exclusive:true, price:1500000, duplicate:190000, maxKmh:160, hp:58, weightKg:109, cc:450,
+    acceleration:8.9, gearCount:5, gearRatios:[2.78,2.01,1.56,1.24,1], shiftDuration:0.25, maxRPM:11400, idleRPM:1800,
+    reach:29, rear:14, front:16, height:23, frame:'#92989a', guard:'#8ae747', fender:'#23262a', plate:'#23262a', plateLight:false, rim:'#34383b',
+    motor:'#a0a4a4', pipe:'#868b87', helmet:'#23262a', badge:'MONSTER', badgeX:-13,
+    panels:[
+      ['#23262a',[[-44,-23],[-28,-24],[-14,-23],[-8,-18],[-18,-14],[-30,-17],[-35,-21]]],
+      ['#8ae747',[[-40,-22],[-25,-23],[-14,-21],[-19,-19],[-31,-20]]],
+      ['#23262a',[[-12,-23],[2,-29],[14,-25],[18,-22],[13,-16],[7,-12],[2,-15],[-5,-18]]],
+      ['#8ae747',[[0,-23],[5,-26],[4,-17],[1,-14],[2,-21]]],
+      ['#8ae747',[[6,-24],[10,-25],[9,-19],[6,-16],[7,-22]]],
+      ['#8ae747',[[12,-24],[15,-23],[13,-18],[11,-17]]],
+    ]},
+  {name:'Fantic XXF 450', type:'Мотокросс', rarity:'legendary', exclusive:true, price:1750000, duplicate:220000, maxKmh:155, hp:60, weightKg:108, cc:450,
+    acceleration:8.9, gearCount:5, gearRatios:[2.78,2.01,1.56,1.24,1], shiftDuration:0.25, maxRPM:11400, idleRPM:1800,
+    reach:29, rear:14, front:16, height:23, frame:'#92989a', guard:'#e93138', fender:'#f6f2e8', plate:'#f6f2e8', plateLight:false, rim:'#34383b',
+    motor:'#a0a4a4', pipe:'#868b87', helmet:'#f6f2e8', badge:'FANTIC', badgeX:-13,
+    panels:[
+      ['#f6f2e8',[[-44,-23],[-28,-24],[-14,-23],[-8,-18],[-18,-14],[-30,-17],[-35,-21]]],
+      ['#e93138',[[-40,-22],[-25,-23],[-14,-21],[-19,-19],[-31,-20]]],
+      ['#f6f2e8',[[-12,-23],[2,-29],[14,-25],[18,-22],[13,-16],[7,-12],[2,-15],[-5,-18]]],
+      ['#e93138',[[0,-23],[5,-26],[4,-17],[1,-14],[2,-21]]],
+      ['#e93138',[[6,-24],[10,-25],[9,-19],[6,-16],[7,-22]]],
+      ['#e93138',[[12,-24],[15,-23],[13,-18],[11,-17]]],
+    ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
 const rarityOrder = Object.keys(rarities);
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[64,25,3,4,1,0,1,1,0,0,0,1,0,0]},
-  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[28,32,12,14,3,0,3,3,1,1,0,2,1,0]},
-  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[6,17,25,15,9,3,4,4,4,4,2,3,3,1]}
+  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[64,25,3,4,1,0,1,1,0,0,0,1,0,0,0,0]},
+  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[28,32,12,14,3,0,3,3,1,1,0,2,1,0,0,0]},
+  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[5.8,17,25,15,9,3,4,4,4,4,2,3,3,1,0.1,0.1]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -329,11 +384,11 @@ const achievements = [
   {id:'china', name:'Китай не подведёт', description:'Проехать 100 км на китайском мотоцикле', goal:100_000,
     value:p=>p.progress.chinaMeters, format:n=>Math.floor(n/1000)+' км'},
   {id:'chinese-collection', name:'Китайская стена', description:'Собрать все китайские мотики в коллекцию', goal:chineseBikeIds.length,
-    value:p=>chineseBikeIds.filter(id=>p.owned.includes(id)).length, format:n=>String(n)},
+    value:p=>chineseBikeIds.filter(id=>ownsBike(id,p)).length, format:n=>String(n)},
   {id:'wheelie', name:'На точке', description:'Продержать одно вилли 60 секунд', goal:60,
     value:p=>p.progress.bestWheelie, format:n=>Math.floor(n)+' с'},
   {id:'two-stroke', name:'Двухтактный наркоман', description:'Собрать все 2Т мотоциклы', goal:secondStrokeIds.length,
-    value:p=>secondStrokeIds.filter(id=>p.owned.includes(id)).length, format:n=>String(n)},
+    value:p=>secondStrokeIds.filter(id=>ownsBike(id,p)).length, format:n=>String(n)},
   {id:'level50', name:'Батя эндуро', description:'Достичь 50 уровня', goal:50,
     value:p=>levelFromXp(totalXp(p)), format:n=>String(n)},
   {id:'million', name:'Миллионер', description:'Накопить 1 000 000 ◈ на балансе', goal:1_000_000,
@@ -379,7 +434,9 @@ function load() {
     const mapsOwned = Array.isArray(saved.mapsOwned) ?
       [...new Set([0,...saved.mapsOwned.filter(id => Number.isInteger(id) && maps[id])])] : [0];
     const mapSelected = mapsOwned.includes(saved.mapSelected) ? saved.mapSelected : 0;
-    return {coins, owned, selected:owned.includes(saved.selected) ? saved.selected : 0, mapsOwned, mapSelected, progress:readProgress(saved.progress),
+    const marketSelection = typeof saved.marketSelection === 'string' && /^[a-f0-9-]{36}$/.test(saved.marketSelection) ? saved.marketSelection : null;
+    return {coins, owned, selected:(marketSelection && bikes[saved.selected]) || owned.includes(saved.selected) ? saved.selected : 0,
+      marketSelection, mapsOwned, mapSelected, progress:readProgress(saved.progress),
       walletCredits: saved.walletCredits && typeof saved.walletCredits === 'object' && !Array.isArray(saved.walletCredits) ?
         saved.walletCredits : {}};
   } catch { return starter; }
@@ -408,9 +465,10 @@ function save() {
   catch { el('notice').textContent = 'Хранилище недоступно. Прогресс сохранится только до закрытия страницы.'; }
   el('cash').textContent = money(player.coins);
 }
-function equip(id) {
+function equip(id,instance=null) {
   endRace();
   player.selected = id;
+  player.marketSelection=instance;
   restart();
   save();
   renderPanels();
@@ -418,18 +476,21 @@ function equip(id) {
 function renderCatalog() {
   const entries = bikes.map((bike,id) => [bike,id])
     .sort(([a],[b]) => rarityOrder.indexOf(a.rarity)-rarityOrder.indexOf(b.rarity) || a.price-b.price);
-  const visible = ownedOnly ? entries.filter(([,id]) => player.owned.includes(id)) : entries;
+  const visible = ownedOnly ? entries.filter(([,id]) => ownsBike(id)) : entries;
   el('show-all').setAttribute('aria-pressed',String(!ownedOnly));
   el('show-owned').setAttribute('aria-pressed',String(ownedOnly));
   el('catalog').replaceChildren(...visible.map(([bike,id]) => {
     const card = document.createElement('article');
-    const owned = player.owned.includes(id);
+    const instance = availableInstance(id);
+    const owned = ownsBike(id);
     const selected = id === player.selected;
+    const listed = owned && !instance && !player.owned.includes(id);
     card.className = selected ? 'bike-card current' : 'bike-card';
     card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' +
       bike.name + '</h3><p class="muted">' + bike.type + ' · ' + (bike.twoStroke ? '2Т' : '4Т') +
       (bike.cc ? ' · ' + bike.cc + ' см³' : '') + '</p>' + rarityBadge(bike) +
-      (owned ? '<span class="bike-state">В коллекции</span><p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '') +
+      (bike.exclusive ? '<span class="exclusive">Эксклюзив</span><p class="muted">Гаражи / Аукцион · ориентир '+money(bike.price)+' ◈</p>' :
+        (owned ? '<span class="bike-state">В коллекции</span><p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '')) +
       '</div><button></button></div><dl class="bike-specs"><div><dt>Мощность</dt><dd>' +
       bike.hp + ' л.с.</dd></div><div><dt>Вес</dt><dd>' + bike.weightKg +
       ' кг</dd></div><div><dt>Максималка</dt><dd>' + bike.maxKmh + ' км/ч</dd></div><div><dt>Передачи</dt><dd>' + bike.gearCount + '</dd></div></dl>';
@@ -440,19 +501,28 @@ function renderCatalog() {
     paint.scale(1.95,1.95);
     drawBike(paint,bike,0,false);
     const button = card.querySelector('button');
-    button.textContent = selected ? 'На трассе' : owned ? 'Выбрать' : money(bike.price) + ' ◈';
-    button.disabled = selected || (!owned && player.coins < bike.price);
-    button.onclick = () => {
-      if (!player.owned.includes(id)) {
-        if (player.coins < bike.price) return;
-        player.coins -= bike.price;
-        player.owned.push(id);
-        el('notice').textContent = bike.name + ' куплен и готов к заезду.';
-      } else {
-        el('notice').textContent = 'Выбран ' + bike.name + '.';
+    button.textContent = listed ? 'На продаже' : selected ? 'На трассе' : owned ? 'Выбрать' :
+      bike.exclusive ? 'Гаражи / Аукцион' : money(bike.price)+' ◈';
+    button.disabled = marketBusy || listed || selected || (!owned && (bike.exclusive || !marketState || marketState.balance<bike.price));
+    button.onclick = async () => {
+      if (owned && !listed) {
+        equip(id,instance?.id ?? null);
+      } else if (!owned && !bike.exclusive) {
+        const updated=await marketMutation('store',{subject:bikeId(bike)});
+        if (updated) equip(id,availableInstance(id)?.id ?? null);
       }
-      equip(id);
     };
+    if (!owned && !bike.exclusive && player.coins>=bike.price) {
+      const legacy = document.createElement('button');
+      legacy.textContent='Купить за старый баланс';
+      legacy.onclick=()=>{
+        if (ownsBike(id) || player.coins<bike.price) return;
+        player.coins-=bike.price;
+        player.owned.push(id);
+        equip(id);
+      };
+      card.append(legacy);
+    }
     return card;
   }));
 }
@@ -539,30 +609,29 @@ function renderPanels() {
   renderRecords();
   el('map-name').textContent = maps[player.mapSelected].name;
   renderCatalog();
+  if (tab==='market') renderMarket();
   if (tab === 'maps') renderMaps();
   if (tab === 'profile') renderProfile();
-  el('garages').replaceChildren(...garages.map(garage => {
+  const openOdds = [...el('garages').querySelectorAll('details')].map(item=>item.open);
+  el('garages').replaceChildren(...garages.map((garage,index) => {
     const card = document.createElement('article');
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
       ' ◈</button></div><details class="garage-odds"><summary>Шансы выпадения</summary><ul class="odds" aria-label="Шансы выпадения">' +
       garage.chances.map((chance,id) => chance > 0 ? '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) + ' <small>· ' + bikes[id].gearCount + ' пер.</small>' +
         '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>' : '').join('') + '</ul></details>';
+    card.querySelector('details').open=!!openOdds[index];
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
     drawGarage(illustration.getContext('2d'),garage.style);
     const button = card.querySelector('button');
-    button.disabled = player.coins < garage.cost;
-    button.onclick = () => {
-      if (reveal || player.coins < garage.cost) return;
-      let roll = Math.random() * 100;
-      const id = garage.chances.findIndex(chance => (roll -= chance) < 0);
-      const duplicate = player.owned.includes(id);
-      player.coins -= garage.cost;
-      if (duplicate) player.coins += bikes[id].duplicate;
-      else player.owned.push(id);
-      save();
-      openGarageReveal(garage,illustration,id,duplicate);
+    button.disabled = marketBusy || !marketState || marketState.balance<garage.cost;
+    button.onclick = async () => {
+      if (reveal || !marketState || marketState.balance<garage.cost) return;
+      const updated=await marketMutation('garage',{subject:garage.style});
+      if (!updated) return;
+      const id=bikes.findIndex(bike=>bikeId(bike)===updated.result.model);
+      if (id>=0) openGarageReveal(garage,illustration,id,updated.result.duplicate>0);
     };
     return card;
   }));
@@ -588,6 +657,7 @@ tabs.forEach(button => button.onclick = () => {
     el(item.dataset.tab).hidden = !current;
   }
   renderPanels();
+  if (tab==='market') refreshMarket();
 });
 const controls = [...document.querySelectorAll('[data-action]')];
 const keys = new Map([
@@ -1298,6 +1368,7 @@ function openGarageReveal(garage,art,id,duplicate) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pool = garage.chances.flatMap((chance,index) => chance > 0 ? [index] : []);
   const reel = [...Array.from({length:13},(_,index) => pool[(index+id+1)%pool.length]),id];
+  revealDialog.classList.remove('exclusive-draw');
   reveal = {garage,art,id,duplicate,reel,started:performance.now(),done:false};
   el('notice').textContent = '';
   el('reveal-title').textContent = garage.name;
@@ -1401,12 +1472,13 @@ function drawGarageReveal(approach,opening,reelPosition) {
 function finishGarageReveal() {
   if (!reveal || reveal.done) return;
   reveal.done = true;
+  revealDialog.classList.toggle('exclusive-draw',!!bikes[reveal.id].exclusive);
   drawGarageReveal(1,1,reveal.reel.length-1);
   const bike = bikes[reveal.id];
   el('reveal-name').textContent = bike.name;
   el('reveal-specs').textContent = bike.gearCount+' пер. · '+bike.hp+' л.с. · '+bike.weightKg+' кг · '+bike.maxKmh+' км/ч';
   el('reveal-rarity').className = 'rarity '+bike.rarity;
-  el('reveal-rarity').textContent = rarities[bike.rarity];
+  el('reveal-rarity').textContent = rarities[bike.rarity]+(bike.exclusive ? ' · Эксклюзив' : '');
   const detail = el('reveal-detail');
   detail.className = reveal.duplicate ? 'duplicate-reward' : 'muted';
   detail.textContent = reveal.duplicate ?
@@ -1429,7 +1501,7 @@ function closeGarageReveal() {
   const buttons = el('garages').querySelectorAll('button');
   const opener = buttons[garages.indexOf(garage)];
   if (opener && !opener.disabled) opener.focus();
-  else document.querySelector('[data-tab="cases"]')?.focus();
+  else document.querySelector('[data-market="cases"]')?.focus();
 }
 
 revealAction.onclick = closeGarageReveal;
@@ -1598,6 +1670,7 @@ async function walletRequest(action, data = {}, keepalive = false) {
 
 function applyWalletState(state) {
   walletState = state;
+  if (tab==='market') refreshMarket();
   applyWalletCredits(state);
   syncWalletButtons();
 }
@@ -1739,6 +1812,7 @@ function applyRaceResult(result, session) {
     renderRecords();
   }
   if (session && result.earned > session.paid) {
+    if (tab==='market') refreshMarket();
     player.progress.stuntXp += Math.round(result.earned/20)-Math.round(session.paid/20);
     session.paid = result.earned;
     save();
@@ -1750,7 +1824,7 @@ function startRace() {
   const bike = bikes[player.selected];
   if (!window.Telegram?.WebApp?.initData || raceStarting || closingRace || Date.now()<retryRaceAt) return;
   const generation = startedRaceGeneration;
-  raceStarting = walletRequest('race/start',{bike:bikeId(bike)}).then(({session}) => {
+  raceStarting = walletRequest('race/start',{bike:bikeId(bike),instance:player.marketSelection}).then(({session}) => {
     if (generation!==startedRaceGeneration || bike!==bikes[player.selected] || tab!=='ride') return;
     restart();
     frameRemainder=0;
@@ -1813,7 +1887,10 @@ function endRace() {
 }
 
 function runRaceFrame(seconds) {
-  if (!raceSession) startRace();
+  if (!raceSession) {
+    startRace();
+    if (player.marketSelection) return;
+  }
   frameRemainder+=seconds;
   while (frameRemainder>=raceConfig.step) {
     frameRemainder-=raceConfig.step;
@@ -1831,6 +1908,193 @@ function runRaceFrame(seconds) {
     submitRace(session);
   }
 }
+
+let marketState = null;
+let marketSection = 'shop';
+let marketBusy = false;
+let marketConnectedAt = 0;
+let marketRevision = 0;
+let filterTimer;
+const marketTabs = [...document.querySelectorAll('[data-market]')];
+const marketFilters = ['auction-search','auction-make','auction-rarity','auction-sort','auction-mine'];
+const make = bike => bike.name.split(' ')[0];
+
+function availableInstance(id) {
+  return marketState?.owned.find(item=>item.model===bikeId(bikes[id]) && !item.listing);
+}
+function ownsBike(id,p=player) {
+  return p.owned.includes(id) || !!marketState?.owned.some(item=>item.model===bikeId(bikes[id]));
+}
+function marketFiltersNow() {
+  const keyword = el('auction-search').value.trim().toLowerCase();
+  const brand = el('auction-make').value;
+  const rarity = el('auction-rarity').value;
+  const matches = bikes.filter(bike => bike.name.toLowerCase().includes(keyword) &&
+    (!brand || make(bike)===brand) && (!rarity || bike.rarity===rarity));
+  return {mine:el('auction-mine').checked,sort:el('auction-sort').value,
+    models:matches.length===bikes.length ? '' : matches.map(bikeId).join(',') || 'no-matches'};
+}
+function syncMarket(state) {
+  const previous = new Set(marketState?.notices.map(notice=>notice.id));
+  marketState=state;
+  marketConnectedAt=Date.now();
+  if (player.marketSelection && !state.owned.some(item=>item.id===player.marketSelection && !item.listing)) {
+    endRace();
+    player.selected=0;
+    player.marketSelection=null;
+    restart();
+    el('notice').textContent='Этот экземпляр больше недоступен. Выбран Kayo TT125.';
+  }
+  const sale = state.notices.find(notice=>!previous.has(notice.id));
+  if (sale) showSaleNotice(sale);
+  save();
+  renderPanels();
+}
+
+function showSaleNotice(sale) {
+  const name=bikes.find(model=>bikeId(model)===sale.model)?.name ?? sale.model;
+  const notice=el('achievement-notice');
+  notice.textContent=name+' продан · +'+money(sale.net)+' ◈ на рынок';
+  clearTimeout(achievementNoticeTimer);
+  achievementNoticeTimer=setTimeout(()=>{notice.textContent='';},4500);
+}
+
+const marketErrors = {
+  balance:'Недостаточно монет на балансе рынка.', store_unavailable:'Эту модель можно получить в гараже или на аукционе.',
+  already_owned:'Серверный экземпляр этой модели уже есть.', not_owned:'Экземпляр недоступен.',
+  closed:'Объявление уже закрыто.', own_listing:'Свой лот купить нельзя.', price_changed:'Цена изменилась. Обнови список.',
+  last_bike:'Последний доступный мотик выставить нельзя.', active_ride:'Заверши заезд на этом мотике и попробуй снова.',
+  price:'Укажи целую цену от 1 до 1 000 000 000 ◈.',
+};
+
+async function refreshMarket() {
+  if (marketBusy || !window.Telegram?.WebApp?.initData) return;
+  const revision=++marketRevision;
+  try {
+    const state=await walletRequest('market/state',{filters:marketFiltersNow()});
+    if (revision===marketRevision && !marketBusy) syncMarket(state);
+  } catch {
+    if (revision===marketRevision && tab==='market') el('market-feedback').textContent='Рынок временно недоступен.';
+  }
+}
+async function marketMutation(action,data) {
+  if (marketBusy || !window.Telegram?.WebApp?.initData) return null;
+  marketBusy=true;
+  marketRevision++;
+  const status=el('market-feedback');
+  status.textContent='Подтверждаем…';
+  let state=null;
+  try {
+    if (closingRace) await closingRace;
+    const payload={...data,requestId:crypto.randomUUID(),filters:marketFiltersNow()};
+    for(let attempt=0;attempt<2;attempt++) {
+      try {
+        state=await walletRequest('market/'+action,payload);
+        break;
+      } catch(error) {
+        if (error.code===400 || error.code===409 || attempt===1) throw error;
+      }
+    }
+    status.textContent=({list:'Мотик выставлен.',cancel:'Объявление снято.',buy:'Мотик добавлен в коллекцию.',
+      store:'Мотик куплен.'})[action] ?? '';
+  } catch(error) {
+    status.textContent=marketErrors[error.message] || error.message;
+  } finally {
+    marketBusy=false;
+    if (state) syncMarket(state);
+    else refreshMarket();
+  }
+  return state;
+}
+function renderMarket() {
+  el('market-funds').textContent = marketState ? money(marketState.balance)+' ◈ на рынке' : '';
+  el('market-state').textContent = marketState ?
+    'Старый баланс: '+money(player.coins)+' ◈. Он доступен в магазине и для карт. Аукцион и гаражи используют баланс рынка.' :
+    'Для гаражей, аукциона и серверных покупок открой игру через Telegram.';
+  el('market-notices').replaceChildren(...(marketState?.notices ?? []).map(sale=>{
+    const row=document.createElement('article');
+    row.className='row';
+    const name=bikes.find(bike=>bikeId(bike)===sale.model)?.name ?? sale.model;
+    const label=document.createElement('span');
+    label.textContent=name+' продан · +'+money(sale.net)+' ◈';
+    const close=document.createElement('button');
+    close.textContent='Понятно';
+    close.onclick=()=>marketMutation('ack',{id:sale.id});
+    row.append(label,close);
+    return row;
+  }));
+  if (marketSection==='auction') renderAuction();
+}
+function renderAuction() {
+  const options = (marketState?.owned ?? []).filter(item=>!item.listing);
+  const selector=el('auction-bike');
+  const current=selector.value;
+  selector.replaceChildren(...options.map(item=>{
+    const option=document.createElement('option');
+    option.value=item.id;
+    option.textContent=(bikes.find(bike=>bikeId(bike)===item.model)?.name ?? item.model)+' · '+item.id.slice(0,6);
+    return option;
+  }));
+  if(options.some(item=>item.id===current))selector.value=current;
+  el('auction-list').disabled=options.length<=1 || marketBusy;
+  const cards=(marketState?.listings ?? []).flatMap(offer=>{
+    const bike=bikes.find(b=>bikeId(b)===offer.model);
+    if(!bike)return [];
+    const card=document.createElement('article');
+    card.className='auction-card';
+    card.innerHTML='<canvas class="bike-preview" width="420" height="102" role="img"></canvas><h3>'+bike.name+
+      '</h3><div>'+rarityBadge(bike)+(bike.exclusive?'<span class="exclusive">Эксклюзив</span>':'')+
+      '</div><p class="muted">'+bike.hp+' л.с. · '+bike.weightKg+' кг · '+bike.maxKmh+' км/ч · '+bike.gearCount+
+      ' пер.</p><div class="row"><div><p class="auction-seller"></p><strong>'+money(offer.price)+' ◈</strong></div><button></button></div>';
+    card.querySelector('.auction-seller').textContent=offer.mine ? 'Твоё объявление' : 'Продавец: '+offer.seller;
+    const preview=card.querySelector('canvas');
+    preview.setAttribute('aria-label',bike.name);
+    const paint=preview.getContext('2d');
+    paint.translate(210,69);paint.scale(1.95,1.95);drawBike(paint,bike,0,false);
+    const button=card.querySelector('button');
+    button.textContent=offer.mine ? 'Снять' : 'Купить';
+    button.disabled=marketBusy || (!offer.mine && marketState.balance<offer.price);
+    button.onclick=()=>marketMutation(offer.mine?'cancel':'buy',{id:offer.id,price:offer.price});
+    return [card];
+  });
+  const list=el('auction-listings');
+  list.replaceChildren(...cards);
+  if (!cards.length) list.textContent=marketState ? 'Объявлений по этим условиям пока нет.' : '';
+}
+marketTabs.forEach(button=>button.onclick=()=>{
+  marketSection=button.dataset.market;
+  for(const item of marketTabs) {
+    const selected=item===button;
+    item.setAttribute('aria-pressed',String(selected));
+    el(item.dataset.market).hidden=!selected;
+  }
+  renderPanels();
+  refreshMarket();
+});
+for(const [id,values] of [['auction-make',[...new Set(bikes.map(make))].sort().map(brand=>[brand,brand])],
+    ['auction-rarity',Object.entries(rarities)]]) {
+  const select=el(id);
+  for(const [value,title] of values) {
+    const option=document.createElement('option');
+    option.value=value;option.textContent=title;
+    select.append(option);
+  }
+}
+marketFilters.forEach(id=>el(id).addEventListener(id==='auction-search'?'input':'change',()=>{
+  clearTimeout(filterTimer);
+  filterTimer=setTimeout(refreshMarket,180);
+}));
+el('auction-form').onsubmit=event=>{
+  event.preventDefault();
+  const price=Number(el('auction-price').value);
+  if(!Number.isSafeInteger(price) || price<1 || price>1_000_000_000) {
+    el('market-feedback').textContent=marketErrors.price;return;
+  }
+  marketMutation('list',{id:el('auction-bike').value,price});
+};
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && Date.now()-marketConnectedAt>20000) refreshMarket();
+});
 
 restart();
 save();
@@ -1861,6 +2125,8 @@ window.addEventListener('load',() => {
   webApp?.expand();
   if (webApp?.initData) {
     refreshWallet().catch(() => {});
+    refreshMarket();
+    setInterval(()=>{if(!document.hidden && Date.now()-marketConnectedAt>30000)refreshMarket();},35000);
     walletRequest('race/stats').then(result=>applyRaceResult(result)).catch(()=>{});
   }
 });
