@@ -157,12 +157,24 @@ const bikes = [
       ['#3d64ce',[[-8,-20],[4,-22],[12,-20],[7,-17],[-1,-17]]],
       ['#1b2b64',[[-5,-16],[7,-17],[11,-16],[5,-11],[-2,-12]]],
     ]},
+  {name:'Yamaha YZ125', type:'Мотокросс', rarity:'epic', price:600_000, duplicate:90_000, maxKmh:125, hp:39, weightKg:94,
+    acceleration:8.1, lift:2.8, reach:27, rear:13, front:15, height:23,
+    frame:'#969ea5', guard:'#1c419d', fender:'#3157bd', plate:'#294eb4', plateLight:false, rim:'#b4bdc3',
+    motor:'#90969b', pipe:'#4b4d51', helmet:'#2d56c6', badge:'YZ125', badgeX:-13,
+    panels:[
+      ['#264bab',[[-42,-23],[-22,-25],[-9,-23],[-7,-18],[-18,-14],[-29,-16],[-34,-20]]],
+      ['#4168d1',[[-41,-23],[-23,-24],[-10,-23],[-18,-21],[-34,-22]]],
+      ['#223773',[[-33,-20],[-17,-19],[-11,-18],[-18,-14],[-28,-16]]],
+      ['#3157bd',[[-10,-25],[2,-29],[12,-25],[16,-20],[10,-15],[3,-11],[-2,-16],[-9,-18]]],
+      ['#4c70d4',[[-10,-24],[2,-27],[12,-24],[14,-21],[6,-22],[-2,-21]]],
+      ['#1b326b',[[-6,-20],[3,-21],[12,-20],[8,-16],[3,-12],[-2,-17]]],
+    ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:24_000, chances:[68,25,3,4]},
-  {name:'Дешёвый гараж', style:'metal', cost:42_000, chances:[36,38,12,14]},
-  {name:'Дорогой гараж', style:'modern', cost:68_000, chances:[10,25,40,25]}
+  {name:'Ветхий гараж', style:'wood', cost:24_000, chances:[67,25,3,4,1]},
+  {name:'Дешёвый гараж', style:'metal', cost:42_000, chances:[34,37,12,14,3]},
+  {name:'Дорогой гараж', style:'modern', cost:68_000, chances:[8,23,36,23,10]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
