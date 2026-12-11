@@ -392,7 +392,7 @@ const achievements = [
   {id:'level50', name:'Батя эндуро', description:'Достичь 50 уровня', goal:50,
     value:p=>levelFromXp(totalXp(p)), format:n=>String(n)},
   {id:'million', name:'Миллионер', description:'Накопить 1 000 000 ◈ на балансе', goal:1_000_000,
-    value:p=>p.coins, format:n=>money(n)+' ◈'},
+    value:()=>marketState?.balance ?? 0, format:n=>money(n)+' ◈'},
   {id:'scrape-ten', name:'Минус крыло', description:'Сделать 10 чирков подряд за одно чисто завершённое вилли', goal:10,
     value:p=>p.progress.bestScrapes, format:n=>String(n)},
   {id:'top-speed', name:'До отсечки', description:'Достичь максимальной скорости выбранного мотоцикла', goal:1,
