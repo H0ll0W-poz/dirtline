@@ -147,7 +147,7 @@ const bikes = [
       ['#e7edf5',[[8,-17],[15,-19],[13,-14],[7,-13]]],
     ]},
   {name:'Yamaha YZ85', type:'Мотокросс', rarity:'epic', price:230_000, duplicate:50_000, maxKmh:105, hp:29, weightKg:73,
-    acceleration:7.3, lift:2.72, reach:22, rear:11, front:13, height:18,
+    acceleration:7.3, throttleLift:1.18, lift:2.72, reach:22, rear:11, front:13, height:18,
     frame:'#535d66', guard:'#263e8c', fender:'#3158c3', plate:'#2545a6', plateLight:false, rim:'#283e93',
     motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13, twoStroke:true,
     panels:[
@@ -159,7 +159,7 @@ const bikes = [
       ['#1b2b64',[[-5,-16],[7,-17],[11,-16],[5,-11],[-2,-12]]],
     ]},
   {name:'Yamaha YZ125', type:'Мотокросс', rarity:'epic', price:600_000, duplicate:90_000, maxKmh:125, hp:39, weightKg:94,
-    acceleration:8.1, lift:2.8, reach:27, rear:13, front:15, height:23,
+    acceleration:8.1, throttleLift:1.36, lift:2.8, reach:27, rear:13, front:15, height:23,
     frame:'#969ea5', guard:'#1c419d', fender:'#3157bd', plate:'#294eb4', plateLight:false, rim:'#b4bdc3',
     motor:'#90969b', pipe:'#4b4d51', helmet:'#2d56c6', badge:'YZ125', badgeX:-13, twoStroke:true,
     panels:[
@@ -396,7 +396,7 @@ function update(dt) {
   const drive = gas ? Math.min(1,run.speed/2) : 0;
   const riderTorque = lean < 0 ? bike.lift*drive : -3.1*lean;
   const gravityTorque = -2.05*Math.cos(lift) + 0.55*Math.sin(lift);
-  const throttleTorque = drive*(0.78 + 0.22*Math.min(1,run.speed/4));
+  const throttleTorque = drive*(bike.throttleLift ?? 1)*(0.78 + 0.22*Math.min(1,run.speed/4));
   const acceleration = riderTorque + gravityTorque + throttleTorque - 2.5*run.pitchSpeed;
   run.pitchSpeed += acceleration*dt;
   const nextLift = Math.max(0,lift+run.pitchSpeed*dt);
