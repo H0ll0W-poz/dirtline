@@ -40,6 +40,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 .reveal-heading{top:env(safe-area-inset-top)}.reveal-heading h2{margin:0;font-size:clamp(23px,6vw,36px);text-shadow:0 2px 6px #000}
 .reveal-bottom{bottom:env(safe-area-inset-bottom);background:linear-gradient(transparent,#101410 38%);padding-top:26px}
 .reveal-bottom p{margin:3px 0 8px}.reveal-bottom button{pointer-events:auto;min-width:132px}
+#reveal-detail.duplicate-reward{color:var(--lime);font-weight:850;font-size:clamp(16px,4.4vw,23px)}
 #reveal-name{font-size:clamp(19px,5vw,27px);line-height:1.15;margin:0 0 6px}
 header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding:0;width:38px;height:38px;border-radius:50%;font-size:25px;line-height:1;background:var(--lime);color:#182010}
 #wallet-shop{width:min(calc(100% - 24px),470px);max-height:calc(100% - 24px);padding:17px;border-radius:15px;border:1px solid var(--line);background:#20251d;color:var(--text)}
@@ -148,7 +149,7 @@ const bikes = [
   {name:'Yamaha YZ85', type:'Мотокросс', rarity:'epic', price:230_000, duplicate:50_000, maxKmh:105, hp:29, weightKg:73,
     acceleration:7.3, lift:2.72, reach:22, rear:11, front:13, height:18,
     frame:'#535d66', guard:'#263e8c', fender:'#3158c3', plate:'#2545a6', plateLight:false, rim:'#283e93',
-    motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13,
+    motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13, twoStroke:true,
     panels:[
       ['#2747ab',[[-34,-19],[-20,-21],[-9,-19],[-7,-15],[-16,-12],[-26,-14],[-30,-17]]],
       ['#4767d1',[[-34,-19],[-21,-20],[-11,-18],[-18,-17],[-31,-18]]],
@@ -160,7 +161,7 @@ const bikes = [
   {name:'Yamaha YZ125', type:'Мотокросс', rarity:'epic', price:600_000, duplicate:90_000, maxKmh:125, hp:39, weightKg:94,
     acceleration:8.1, lift:2.8, reach:27, rear:13, front:15, height:23,
     frame:'#969ea5', guard:'#1c419d', fender:'#3157bd', plate:'#294eb4', plateLight:false, rim:'#b4bdc3',
-    motor:'#90969b', pipe:'#4b4d51', helmet:'#2d56c6', badge:'YZ125', badgeX:-13,
+    motor:'#90969b', pipe:'#4b4d51', helmet:'#2d56c6', badge:'YZ125', badgeX:-13, twoStroke:true,
     panels:[
       ['#264bab',[[-42,-23],[-22,-25],[-9,-23],[-7,-18],[-18,-14],[-29,-16],[-34,-20]]],
       ['#4168d1',[[-41,-23],[-23,-24],[-10,-23],[-18,-21],[-34,-22]]],
@@ -267,7 +268,7 @@ function renderPanels() {
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
       ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
       garage.chances.map((chance,id) => '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
-        '</span><strong>' + chance + '% <small>· +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>').join('') + '</ul>';
+        '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>').join('') + '</ul>';
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
     drawGarage(illustration.getContext('2d'),garage.style);
@@ -349,13 +350,14 @@ window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',() => { if (document.hidden) clearInput(); });
 
 const roadY = 317;
+const bikeScale = 1.24;
 const tau = Math.PI * 2;
 const trickCoins = {wheeliePerSecond:480, twelve:500, scrape:680, stoppieBase:320, stoppiePerSecond:400};
 const twelveAngle = Math.PI*0.47;
 const scrapeResetAngle = 80*Math.PI/180;
 let run;
 function restart() {
-  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, down:0};
+  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, down:0, exhaust:[], exhaustTimer:0};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
@@ -371,14 +373,15 @@ function crash() {
   feedback('Падение. Когда мотик встанет, можно снова дать газ.');
 }
 function update(dt) {
+  const bike = bikes[player.selected];
+  const gas = active('throttle');
+  updateExhaust(bike,dt,gas && run.down <= 0);
   if (run.down > 0) {
     run.down -= dt;
     if (run.down <= 0) { run.pitch = 0; run.pitchSpeed = 0; }
     return;
   }
-  const bike = bikes[player.selected];
   run.sparks = Math.max(0,run.sparks-dt);
-  const gas = active('throttle');
   const lean = Number(active('forward')) - Number(active('back'));
   const braking = !gas && lean > 0;
   const before = run.speed;
@@ -545,17 +548,69 @@ function drawCity(camera) {
   }
 }
 
+function bikePose(bike) {
+  const frontPivot = run.pitch > 0 && run.down <= 0;
+  const radius = frontPivot ? bike.front : bike.rear;
+  return {
+    pivotX:frontPivot ? bike.reach : -bike.reach,
+    pivotY:15-radius,
+    y:roadY-radius*bikeScale,
+    angle:run.down > 0 ? (run.pitch > 0 ? 1.35 : -1.48) : run.pitch,
+  };
+}
+
+function updateExhaust(bike,dt,gas) {
+  if (!bike.twoStroke || dt <= 0) return;
+  for (const puff of run.exhaust) {
+    puff.age += dt;
+    puff.x += puff.vx*dt;
+    puff.y += puff.vy*dt;
+  }
+  run.exhaust = run.exhaust.filter(puff => puff.age < puff.life);
+  if (!gas) {
+    run.exhaustTimer = 0;
+    return;
+  }
+  run.exhaustTimer -= dt;
+  if (run.exhaustTimer > 0) return;
+  run.exhaustTimer = 0.045 + Math.random()*0.02;
+  const {pivotX,pivotY,y,angle} = bikePose(bike);
+  const localX = -27-pivotX;
+  const localY = -bike.height+5-pivotY;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  run.exhaust.push({
+    x:run.x+(pivotX+localX*cos-localY*sin)*bikeScale,
+    y:y+(localX*sin+localY*cos)*bikeScale,
+    vx:9+run.speed*11-29*cos,
+    vy:-18-29*sin-Math.random()*9,
+    age:0, life:0.65+Math.random()*0.3,
+  });
+}
+
+function drawExhaust() {
+  for (const puff of run.exhaust) {
+    const x = puff.x-run.x+156;
+    const progress = puff.age/puff.life;
+    const radius = 4+progress*13;
+    if (x < -radius || x > 640+radius) continue;
+    const mist = ctx.createRadialGradient(x,puff.y,0,x,puff.y,radius);
+    mist.addColorStop(0,'rgba(182,200,219,'+(0.56*(1-progress)**1.4)+')');
+    mist.addColorStop(0.52,'rgba(125,155,183,'+(0.32*(1-progress))+')');
+    mist.addColorStop(1,'rgba(110,140,165,0)');
+    ctx.fillStyle=mist;
+    ctx.fillRect(x-radius,puff.y-radius,radius*2,radius*2);
+  }
+}
+
 function draw() {
   drawCity(run.x-156);
+  drawExhaust();
   const bike = bikes[player.selected];
-  const frontPivot = run.pitch > 0 && run.down <= 0;
-  const pivotX = frontPivot ? bike.reach : -bike.reach;
-  const pivotRadius = frontPivot ? bike.front : bike.rear;
-  const pivotY = 15-pivotRadius;
-  const bikeScale = 1.24;
+  const {pivotX,pivotY,y,angle} = bikePose(bike);
   ctx.save();
-  ctx.translate(156+pivotX*bikeScale,roadY-pivotRadius*bikeScale);
-  ctx.rotate(run.down > 0 ? (run.pitch > 0 ? 1.35 : -1.48) : run.pitch);
+  ctx.translate(156+pivotX*bikeScale,y);
+  ctx.rotate(angle);
   ctx.scale(bikeScale,bikeScale);
   ctx.translate(-pivotX,-pivotY);
   drawBike(ctx,bike,run.x,true);
@@ -767,8 +822,10 @@ function finishGarageReveal() {
   el('reveal-name').textContent = bike.name;
   el('reveal-rarity').className = 'rarity '+bike.rarity;
   el('reveal-rarity').textContent = rarities[bike.rarity];
-  el('reveal-detail').textContent = reveal.duplicate ?
-    'Дубликат · +' + money(bike.duplicate) + ' ◈' : 'Добавлен в «Мои мотики»';
+  const detail = el('reveal-detail');
+  detail.className = reveal.duplicate ? 'duplicate-reward' : 'muted';
+  detail.textContent = reveal.duplicate ?
+    'За дубликат начислено +' + money(bike.duplicate) + ' ◈' : 'Добавлен в «Мои мотики»';
   el('reveal-status').hidden = true;
   el('reveal-prize').hidden = false;
   revealAction.textContent = 'Готово';
