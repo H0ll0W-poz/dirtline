@@ -49,19 +49,19 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <div class="controls">
 <button class="control" data-action="throttle">Газ <small>↑</small></button>
 <button class="control" data-action="back">На себя <small>←</small></button>
-<button class="control" data-action="forward">Вперёд <small>→</small></button>
+<button class="control" data-action="forward">Вперёд / тормоз <small>→</small></button>
 </div>
-<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» опускает переднее колесо. За чистое вилли с опусканием переднего колеса дают монеты.</p>
+<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
 </section>
 <section id="shop" hidden><h2>Мотоциклы</h2><p class="muted">TT125 легче поднять, K1 плавнее реагирует на наклон, а Super Max 300 PRO быстрее разгоняется.</p><div id="catalog"></div></section>
-<section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Дубликат приносит указанную компенсацию.</p><div id="garages"></div></section>
+<section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
 <p id="notice" role="status"></p>
 </main>
 <script>
 'use strict';
 const kmhPerSpeedUnit = 13;
 const bikes = [
-  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:0, maxKmh:75,
+  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:350, duplicate:120, maxKmh:75,
     acceleration:5.1, lift:2.65, reach:20, rear:10, front:12, height:16,
     frame:'#f27832', guard:'#f2f1e9', fender:'#f2f1e9', plate:'#f5f5ec',
     motor:'#a4a19a', pipe:'#929799', helmet:'#f27832', badge:'TT', badgeX:1,
@@ -73,7 +73,7 @@ const bikes = [
       ['#f27832',[[-10,-17],[-1,-13],[9,-18],[13,-16],[6,-12],[-4,-11]]],
       ['#242629',[[-8,-18],[-2,-16],[8,-19],[11,-17],[-1,-13]]],
     ]},
-  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:850, maxKmh:110,
+  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:1050, duplicate:320, maxKmh:110,
     acceleration:5.8, lift:2.3, reach:25, rear:13, front:15, height:20,
     frame:'#4d5457', guard:'#ef7c25', fender:'#faf7ed', plate:'#ff8b25',
     motor:'#a9aeb0', pipe:'#464849', helmet:'#f47b25', badge:'K1', badgeX:-2,
@@ -87,7 +87,7 @@ const bikes = [
       ['#20262a',[[-4,-21],[3,-22],[1,-19],[-3,-17]]],
       ['#28badd',[[2,-13],[8,-16],[10,-15],[4,-11]]],
     ]},
-  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:1750, maxKmh:120,
+  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:2200, duplicate:650, maxKmh:120,
     acceleration:6.7, lift:2.55, reach:27, rear:14, front:15, height:22,
     frame:'#3079bd', guard:'#f3f5f8', fender:'#f0f3f8', plate:'#222831',
     motor:'#50555c', pipe:'#bd956a', helmet:'#398dff', badge:'PROGASI', badgeX:-8,
@@ -103,9 +103,9 @@ const bikes = [
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:180, refund:65, chances:[80,18,2]},
-  {name:'Дешёвый гараж', style:'metal', cost:400, refund:160, chances:[52,39,9]},
-  {name:'Дорогой гараж', style:'modern', cost:850, refund:350, chances:[20,48,32]}
+  {name:'Ветхий гараж', style:'wood', cost:210, chances:[70,27,3]},
+  {name:'Дешёвый гараж', style:'metal', cost:440, chances:[40,48,12]},
+  {name:'Дорогой гараж', style:'modern', cost:800, chances:[12,48,40]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -149,7 +149,7 @@ function renderPanels() {
     const card = document.createElement('article');
     const owned = player.owned.includes(id);
     card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' + bike.name +
-      '</h3><p class="muted">' + bike.type + ' · ' + bike.maxKmh + ' км/ч</p>' + rarityBadge(bike) + '</div><button></button></div>';
+      '</h3><p class="muted">' + bike.type + ' · ' + bike.maxKmh + ' км/ч</p>' + rarityBadge(bike) + (owned ? '<p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '') + '</div><button></button></div>';
     const preview = card.querySelector('canvas');
     preview.setAttribute('aria-label',bike.name);
     const paint = preview.getContext('2d');
@@ -178,8 +178,7 @@ function renderPanels() {
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
       ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
       garage.chances.map((chance,id) => '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
-        '</span><strong>' + chance + '%</strong></li>').join('') +
-      '</ul><small>Дубликат: +' + garage.refund + ' ◈</small>';
+        '</span><strong>' + chance + '% <small>· +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>').join('') + '</ul>';
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
     drawGarage(illustration.getContext('2d'),garage.style);
@@ -191,8 +190,8 @@ function renderPanels() {
       const id = garage.chances.findIndex(chance => (roll -= chance) < 0);
       player.coins -= garage.cost;
       if (player.owned.includes(id)) {
-        player.coins += garage.refund;
-        el('notice').textContent = bikes[id].name + ' уже в коллекции. +' + garage.refund + ' ◈';
+        player.coins += bikes[id].duplicate;
+        el('notice').textContent = bikes[id].name + ' уже в коллекции. +' + bikes[id].duplicate + ' ◈';
       } else {
         player.owned.push(id);
         el('notice').textContent = 'В гараже выпал ' + bikes[id].name + ' · ' + rarities[bikes[id].rarity] + '!';
@@ -258,9 +257,11 @@ document.addEventListener('visibilitychange',() => { if (document.hidden) clearI
 
 const roadY = 317;
 const tau = Math.PI * 2;
+const trickCoins = {twelve:95, scrape:150};
+const twelveAngle = Math.PI*0.47;
 let run;
 function restart() {
-  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, down:0};
+  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrape:false, sparks:0, down:0};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
@@ -269,7 +270,8 @@ function reward(label, amount) {
   feedback(label + ' · +' + amount + ' ◈');
 }
 function crash() {
-  run.wheelie = 0;
+  resetTricks();
+  run.sparks = 0;
   run.speed = 0;
   run.down = 0.8;
   feedback('Падение. Когда мотик встанет, можно снова дать газ.');
@@ -281,10 +283,18 @@ function update(dt) {
     return;
   }
   const bike = bikes[player.selected];
+  run.sparks = Math.max(0,run.sparks-dt);
   const gas = active('throttle');
   const lean = Number(active('forward')) - Number(active('back'));
-  run.speed = Math.max(0, Math.min(bike.maxKmh/kmhPerSpeedUnit, run.speed + (gas ? bike.acceleration : -1.65 - Math.max(0,lean)*2.1) * dt));
-  run.x += run.speed * 57 * dt;
+  const braking = !gas && lean > 0;
+  const before = run.speed;
+  const accelerationOnRoad = gas ? bike.acceleration : braking ? -3.2 : -1.65;
+  run.speed = Math.max(0,Math.min(bike.maxKmh/kmhPerSpeedUnit,before + accelerationOnRoad*dt));
+  run.x += run.speed*57*dt;
+  if (run.pitch > 0 || (run.pitch === 0 && braking && before >= 2.8)) {
+    updateStoppie(dt,braking);
+    return;
+  }
   const lift = -run.pitch;
   const drive = gas ? Math.min(1,run.speed/2) : 0;
   const riderTorque = lean < 0 ? bike.lift*drive : -3.1*lean;
@@ -295,23 +305,78 @@ function update(dt) {
   const nextLift = Math.max(0,lift+run.pitchSpeed*dt);
   run.pitch = -nextLift;
   if (nextLift === 0) run.pitchSpeed = 0;
-  if (nextLift > 1.23) { crash(); return; }
+  if (nextLift > 1.76) { crash(); return; }
   if (run.speed < 0.5 && nextLift > 0) {
     run.pitchSpeed = Math.min(run.pitchSpeed,-0.75);
   }
+  if (nextLift >= twelveAngle && !run.twelve) {
+    run.twelve = true;
+    feedback('12 o’clock · теперь опусти переднее колесо');
+  }
+  if (nextLift >= twelveAngle && tailY(bike,nextLift) >= 0 && !run.scrape) {
+    run.scrape = true;
+    run.pitchSpeed = Math.min(run.pitchSpeed,0.2);
+    run.sparks = 0.23;
+    feedback('Чирк задним крылом · пора выровняться');
+  }
   if (nextLift >= 0.35 && nextLift <= 0.86 && run.speed > 1.5) {
     run.wheelie += dt;
-    feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
-  } else if (nextLift === 0 && run.wheelie > 0) {
-    bankWheelie();
+    if (!run.twelve) feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
+  }
+  if (nextLift === 0 && (run.wheelie > 0 || run.twelve)) bankWheelie();
+}
+
+function tailY(bike,lift) {
+  const [x,y] = bike.panels[0][1][0];
+  const rearAxle = 15-bike.rear;
+  return -(x+bike.reach)*Math.sin(lift)+(y-rearAxle)*Math.cos(lift)-bike.rear;
+}
+
+function updateStoppie(dt,braking) {
+  const brakeTorque = braking && run.speed > 1 ? 2.9 : 0;
+  const pitchAcceleration = brakeTorque-1.1-2.8*run.pitchSpeed;
+  run.pitchSpeed += pitchAcceleration*dt;
+  run.pitch = Math.max(0,run.pitch + run.pitchSpeed*dt);
+  if (run.pitch > 0.96) { crash(); return; }
+  if (run.pitch >= 0.19 && run.speed > 0.75) {
+    run.stoppie += dt;
+    feedback('Стоппи ' + run.stoppie.toFixed(1) + ' с · отпусти тормоз, чтобы опустить заднее колесо');
+  }
+  if (run.pitch === 0) {
+    run.pitchSpeed = 0;
+    if (run.stoppie >= 0.28) reward('Чистое стоппи',55 + Math.round(run.stoppie*85));
+    else if (run.stoppie > 0) feedback('Удержи стоппи чуть дольше.');
+    run.stoppie = 0;
   }
 }
 
-function bankWheelie() {
-  if (run.wheelie >= 0.35) reward('Чистое вилли', Math.round(run.wheelie*92));
-  else if (run.wheelie > 0) feedback('Удержи мотик в зелёной зоне чуть дольше.');
+function resetTricks() {
   run.wheelie = 0;
+  run.stoppie = 0;
+  run.twelve = false;
+  run.scrape = false;
 }
+
+function bankWheelie() {
+  const labels = [];
+  let amount = 0;
+  if (run.wheelie >= 0.35) {
+    labels.push('Чистое вилли');
+    amount += Math.round(run.wheelie*92);
+  }
+  if (run.twelve) {
+    labels.push('12 o’clock');
+    amount += trickCoins.twelve;
+  }
+  if (run.scrape) {
+    labels.push('Чирк крылом');
+    amount += trickCoins.scrape;
+  }
+  if (amount > 0) reward(labels.join(' + '),amount);
+  else feedback('Удержи мотик в зелёной зоне чуть дольше.');
+  resetTricks();
+}
+
 const canvas = el('scene');
 const ctx = canvas.getContext('2d');
 const sky = ctx.createLinearGradient(0,0,0,roadY);
@@ -385,16 +450,24 @@ function drawCity(camera) {
 function draw() {
   drawCity(run.x-156);
   const bike = bikes[player.selected];
-  const rearX = -bike.reach;
-  const rearY = 15-bike.rear;
+  const frontPivot = run.pitch > 0 && run.down <= 0;
+  const pivotX = frontPivot ? bike.reach : -bike.reach;
+  const pivotRadius = frontPivot ? bike.front : bike.rear;
+  const pivotY = 15-pivotRadius;
   const bikeScale = 1.24;
   ctx.save();
-  ctx.translate(156+rearX*bikeScale,roadY-bike.rear*bikeScale);
-  ctx.rotate(run.down > 0 ? -1.48 : run.pitch);
+  ctx.translate(156+pivotX*bikeScale,roadY-pivotRadius*bikeScale);
+  ctx.rotate(run.down > 0 ? (run.pitch > 0 ? 1.35 : -1.48) : run.pitch);
   ctx.scale(bikeScale,bikeScale);
-  ctx.translate(-rearX,-rearY);
+  ctx.translate(-pivotX,-pivotY);
   drawBike(ctx,bike,run.x,true);
   ctx.restore();
+  if (run.sparks > 0) {
+    for(let i=0;i<5;i++) {
+      const travel = (0.23-run.sparks)*(42+i*16);
+      paintBox(ctx,i%2 ? '#f6a13d' : '#ffeb92',138-travel-i*3,roadY-3-travel*0.36,5,2);
+    }
+  }
   el('speed').textContent=Math.round(run.speed*kmhPerSpeedUnit)+' км/ч';
   const lift = -run.pitch;
   el('balance').hidden = run.down > 0 || lift < 0.04;
