@@ -29,7 +29,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55}
 p{line-height:1.45}h2{font-size:26px;margin:6px 0}article{background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:10px 0;padding:13px}
 article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height:102px;aspect-ratio:auto;background:#181d16;border-radius:8px;margin-bottom:10px}.balance{position:absolute;inset:auto 16px 13px;background:#161c17ec;border:1px solid #48543e;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}.meter{height:6px;position:relative;margin-top:5px;border-radius:20px;background:#444a40}.meter::before{content:"";position:absolute;left:35%;width:39%;height:100%;border-radius:20px;background:var(--lime)}.meter i{position:absolute;top:-3px;width:3px;height:12px;background:white;border-radius:2px;transform:translateX(-50%)}
 .catalog-filters{display:flex;gap:7px;margin:12px 0}.catalog-filters button{padding:7px 12px}.catalog-filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
-.bike-card.current{border-color:#697a45}.bike-state{margin-left:8px;color:var(--muted);font-size:12px}.bike-specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}.bike-specs div{background:#181d16;border-radius:7px;padding:8px}.bike-specs dt{font-size:11px;color:var(--muted)}.bike-specs dd{margin:2px 0 0;font-weight:800;font-size:13px}.bike-card .row button{flex-shrink:0}
+.bike-card.current{border-color:#697a45}.bike-state{margin-left:8px;color:var(--muted);font-size:12px}.bike-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}.bike-specs div{background:#181d16;border-radius:7px;padding:8px}.bike-specs dt{font-size:11px;color:var(--muted)}.bike-specs dd{margin:2px 0 0;font-weight:800;font-size:13px}.bike-card .row button{flex-shrink:0}
 .map-preview{width:100%;height:auto;aspect-ratio:3.1;border-radius:8px;margin-bottom:10px}.map-card.current{border-color:#697a45}.map-card p{color:var(--muted);font-size:13px}.map-card .row button{flex-shrink:0}
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
 .rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}.legendary{color:#ffd477}
@@ -62,7 +62,8 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 </nav>
 <section id="ride">
 <div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на трассе"></canvas>
-<div class="hud"><span id="bike-name"></span><span id="map-name"></span><span id="speed">0 км/ч</span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
+<div class="hud"><span id="bike-name"></span><span id="map-name"></span><span><b id="speed">0 км/ч</b><small id="gear-rpm" style="display:block;white-space:nowrap"></small></span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
+<button id="engine-sound" style="margin-top:8px;padding:6px 9px" type="button" aria-pressed="false">Звук двигателя</button>
 <p id="feedback" aria-live="polite">Зажми газ, чтобы начать заезд.</p>
 <div class="controls">
 <button class="control" data-action="throttle">Газ <small>↑</small></button>
@@ -113,6 +114,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
     <div id="reveal-prize" role="status" hidden>
       <h3 id="reveal-name"></h3>
       <span class="rarity" id="reveal-rarity"></span>
+      <p class="muted" id="reveal-specs"></p>
       <p class="muted" id="reveal-detail"></p>
     </div>
     <p id="reveal-status" aria-live="polite">Подъезжаем к гаражу…</p>
@@ -124,7 +126,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 const kmhPerSpeedUnit = 13;
 const bikes = [
   {name:'Kayo TT125', madeInChina:true, type:'Питбайк', rarity:'common', price:90_000, duplicate:8_000, maxKmh:75, hp:9, weightKg:72,
-    acceleration:4.08, lift:2.65, reach:20, rear:10, front:12, height:16,
+    acceleration:4.08, gearCount:4, gearRatios:[2.76,1.87,1.34,1], shiftDuration:0.25, maxRPM:9000, idleRPM:1450, cc:125, reach:20, rear:10, front:12, height:16,
     frame:'#f27832', guard:'#f2f1e9', fender:'#f2f1e9', plate:'#f5f5ec',
     motor:'#a4a19a', pipe:'#929799', helmet:'#f27832', badge:'TT', badgeX:1,
     panels:[
@@ -136,7 +138,7 @@ const bikes = [
       ['#242629',[[-8,-18],[-2,-16],[8,-19],[11,-17],[-1,-13]]],
     ]},
   {name:'Kayo K1', madeInChina:true, type:'Эндуро', rarity:'rare', price:120_000, duplicate:18_000, maxKmh:110, hp:21, weightKg:105,
-    acceleration:4.64, lift:2.3, reach:25, rear:13, front:15, height:20,
+    acceleration:4.64, gearCount:5, gearRatios:[2.91,2.1,1.62,1.28,1], shiftDuration:0.25, maxRPM:10300, idleRPM:1550, reach:25, rear:13, front:15, height:20,
     frame:'#4d5457', guard:'#ef7c25', fender:'#faf7ed', plate:'#ff8b25',
     motor:'#a9aeb0', pipe:'#464849', helmet:'#f47b25', badge:'K1', badgeX:-2,
     panels:[
@@ -150,7 +152,7 @@ const bikes = [
       ['#28badd',[[2,-13],[8,-16],[10,-15],[4,-11]]],
     ]},
   {name:'Progasi Super Max 300 PRO', madeInChina:true, type:'Эндуро · синий', rarity:'rare', price:160_000, duplicate:30_000, maxKmh:120, hp:25, weightKg:112,
-    acceleration:5.36, lift:2.55, reach:27, rear:14, front:15, height:22,
+    acceleration:5.36, gearCount:5, gearRatios:[3.0,2.16,1.64,1.29,1], shiftDuration:0.25, maxRPM:10500, idleRPM:1600, cc:300, reach:27, rear:14, front:15, height:22,
     frame:'#3079bd', guard:'#f3f5f8', fender:'#f0f3f8', plate:'#222831',
     motor:'#50555c', pipe:'#bd956a', helmet:'#398dff', badge:'PROGASI', badgeX:-8,
     panels:[
@@ -163,7 +165,7 @@ const bikes = [
       ['#e7edf5',[[8,-17],[15,-19],[13,-14],[7,-13]]],
     ]},
   {name:'Yamaha YZ85', type:'Мотокросс', rarity:'epic', price:230_000, duplicate:50_000, maxKmh:105, hp:29, weightKg:73,
-    acceleration:7.3, throttleLift:1.18, lift:2.72, reach:22, rear:11, front:13, height:18,
+    acceleration:7.3, gearCount:6, gearRatios:[3.28,2.47,1.95,1.55,1.25,1], shiftDuration:0.25, maxRPM:13200, idleRPM:1750, cc:85, reach:22, rear:11, front:13, height:18,
     frame:'#535d66', guard:'#263e8c', fender:'#3158c3', plate:'#2545a6', plateLight:false, rim:'#283e93',
     motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#3355bd', badge:'YZ85', badgeX:-13, twoStroke:true,
     panels:[
@@ -175,7 +177,7 @@ const bikes = [
       ['#1b2b64',[[-5,-16],[7,-17],[11,-16],[5,-11],[-2,-12]]],
     ]},
   {name:'Yamaha YZ125', type:'Мотокросс', rarity:'epic', price:600_000, duplicate:90_000, maxKmh:125, hp:39, weightKg:94,
-    acceleration:8.1, throttleLift:1.36, lift:2.8, reach:27, rear:13, front:15, height:23,
+    acceleration:8.1, gearCount:6, gearRatios:[3.06,2.31,1.84,1.49,1.23,1], shiftDuration:0.25, maxRPM:12500, idleRPM:1700, cc:125, reach:27, rear:13, front:15, height:23,
     frame:'#969ea5', guard:'#1c419d', fender:'#3157bd', plate:'#294eb4', plateLight:false, rim:'#b4bdc3',
     motor:'#90969b', pipe:'#4b4d51', helmet:'#2d56c6', badge:'YZ125', badgeX:-13, twoStroke:true,
     panels:[
@@ -187,7 +189,7 @@ const bikes = [
       ['#1b326b',[[-6,-20],[3,-21],[12,-20],[8,-16],[3,-12],[-2,-17]]],
     ]},
   {name:'Yamaha YZ450F', type:'Мотокросс', rarity:'legendary', price:1_000_000, duplicate:150_000, maxKmh:140, hp:60, weightKg:109,
-    acceleration:8.7, throttleLift:1.65, lift:2.68, reach:29, rear:14, front:16, height:23,
+    acceleration:8.7, gearCount:5, gearRatios:[2.8,2.02,1.58,1.25,1], shiftDuration:0.25, maxRPM:11300, idleRPM:1850, cc:450, reach:29, rear:14, front:16, height:23,
     frame:'#b9c1c6', guard:'#204399', fender:'#3159bf', plate:'#2548a8', plateLight:false, rim:'#b4bdc3',
     motor:'#b0b4b2', pipe:'#92989a', helmet:'#2d56c6', badge:'YZ450F', badgeX:-12,
     panels:[
@@ -199,12 +201,70 @@ const bikes = [
       ['#192b66',[[-2,-21],[10,-22],[15,-21],[10,-17],[5,-14],[4,-17]]],
       ['#377bdf',[[1,-22],[12,-22],[9,-20],[4,-20]]],
     ]},
+  {name:'Kawasaki KX85', type:'Мотокросс', rarity:'epic', price:250_000, duplicate:55_000, maxKmh:105, hp:28, weightKg:75, cc:84,
+    acceleration:7.25, gearCount:6, gearRatios:[3.15,2.38,1.9,1.53,1.24,1], shiftDuration:0.25, maxRPM:13000, idleRPM:1750,
+    reach:22, rear:11, front:13, height:18, twoStroke:true,
+    frame:'#707b7e', guard:'#f2f4e8', fender:'#73c929', plate:'#76cb30', plateLight:false, rim:'#b4bdc3',
+    motor:'#a0a5aa', pipe:'#4b4d51', helmet:'#72b832', badge:'KX85', badgeX:-13,
+    panels:[
+      ['#72c72f',[[-34,-19],[-21,-21],[-8,-19],[-8,-14],[-22,-11],[-28,-15]]],
+      ['#f2f5e8',[[-24,-18],[-10,-18],[-16,-12],[-24,-13]]],
+      ['#85d540',[[-11,-20],[4,-23],[13,-20],[11,-14],[4,-11],[-5,-12]]],
+      ['#27382b',[[3,-20],[11,-19],[9,-16],[0,-14]]],
+    ]},
+  {name:'Kawasaki KX112', type:'Мотокросс', rarity:'epic', price:330_000, duplicate:70_000, maxKmh:115, hp:32, weightKg:77, cc:112,
+    acceleration:7.7, gearCount:6, gearRatios:[3.12,2.36,1.87,1.52,1.22,1], shiftDuration:0.25, maxRPM:12600, idleRPM:1750,
+    reach:24, rear:12, front:14, height:20, twoStroke:true,
+    frame:'#888e91', guard:'#202a25', fender:'#76cc23', plate:'#83d830', plateLight:false, rim:'#38443c',
+    motor:'#9da4aa', pipe:'#5b5e5d', helmet:'#7bcc29', badge:'KX112', badgeX:-12,
+    panels:[
+      ['#70bf25',[[-37,-20],[-23,-22],[-10,-21],[-7,-16],[-20,-12],[-31,-16]]],
+      ['#212d28',[[-30,-20],[-13,-19],[-9,-16],[-20,-13],[-26,-15]]],
+      ['#83d42e',[[-11,-23],[4,-26],[15,-21],[10,-15],[3,-12],[-5,-15]]],
+      ['#e8eee1',[[1,-22],[10,-22],[13,-20],[3,-17],[-2,-17]]],
+    ]},
+  {name:'Kawasaki KX250F', type:'Мотокросс', rarity:'epic', price:480_000, duplicate:95_000, maxKmh:125, hp:40, weightKg:105, cc:249,
+    acceleration:8.0, gearCount:5, gearRatios:[2.92,2.12,1.63,1.28,1], shiftDuration:0.25, maxRPM:13600, idleRPM:1800,
+    reach:27, rear:14, front:15, height:22,
+    frame:'#a9b5b4', guard:'#dce4dd', fender:'#78c92d', plate:'#77c626', plateLight:false, rim:'#535c55',
+    motor:'#929b9b', pipe:'#8b9295', helmet:'#76c531', badge:'KX250F', badgeX:-12,
+    panels:[
+      ['#73ca30',[[-42,-23],[-22,-24],[-11,-22],[-7,-17],[-20,-13],[-33,-18]]],
+      ['#edf1e9',[[-28,-21],[-12,-20],[-10,-17],[-20,-14],[-28,-17]]],
+      ['#79c82b',[[-13,-24],[2,-29],[15,-25],[17,-20],[10,-13],[3,-12],[-6,-17]]],
+      ['#223328',[[1,-24],[13,-24],[15,-21],[9,-16],[4,-15]]],
+      ['#8ee842',[[1,-22],[12,-22],[7,-19],[2,-18]]],
+    ]},
+  {name:'Yamaha YZ250F', type:'Мотокросс', rarity:'epic', price:520_000, duplicate:105_000, maxKmh:130, hp:42, weightKg:105, cc:250,
+    acceleration:8.3, gearCount:5, gearRatios:[2.84,2.07,1.6,1.26,1], shiftDuration:0.25, maxRPM:13700, idleRPM:1850,
+    reach:28, rear:14, front:15, height:22,
+    frame:'#a9b5ba', guard:'#345abb', fender:'#365eca', plate:'#2850aa', plateLight:false, rim:'#3d4c77',
+    motor:'#a3a8a9', pipe:'#8b9295', helmet:'#355abd', badge:'YZ250F', badgeX:-12,
+    panels:[
+      ['#315abf',[[-42,-22],[-25,-24],[-13,-23],[-8,-18],[-17,-15],[-32,-17]]],
+      ['#f1f3ea',[[-32,-20],[-15,-21],[-10,-18],[-18,-15],[-27,-17]]],
+      ['#3156b9',[[-13,-24],[2,-28],[14,-25],[18,-20],[10,-13],[4,-12],[-7,-18]]],
+      ['#6990e8',[[-8,-23],[2,-26],[13,-24],[15,-21],[5,-22]]],
+      ['#203878',[[2,-20],[16,-20],[10,-15],[4,-13]]],
+    ]},
+  {name:'Kawasaki KX450F', type:'Мотокросс', rarity:'legendary', price:750_000, duplicate:125_000, maxKmh:145, hp:56, weightKg:110, cc:449,
+    acceleration:8.6, gearCount:5, gearRatios:[2.73,2.01,1.57,1.25,1], shiftDuration:0.25, maxRPM:11300, idleRPM:1800,
+    reach:29, rear:14, front:16, height:23,
+    frame:'#bec3bf', guard:'#d9ddd9', fender:'#76d02b', plate:'#75c326', plateLight:false, rim:'#3b4640',
+    motor:'#a5aaa7', pipe:'#acaca3', helmet:'#6fba2a', badge:'KX450F', badgeX:-13,
+    panels:[
+      ['#71c828',[[-44,-23],[-26,-24],[-14,-23],[-8,-18],[-17,-14],[-31,-17]]],
+      ['#212f27',[[-35,-21],[-16,-22],[-11,-18],[-18,-15],[-30,-18]]],
+      ['#83d935',[[-13,-25],[3,-29],[16,-25],[19,-21],[12,-14],[5,-12],[-5,-18]]],
+      ['#294331',[[1,-24],[15,-23],[17,-21],[11,-15],[5,-14]]],
+      ['#ebf2da',[[3,-22],[14,-22],[10,-19],[5,-18]]],
+    ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[67,25,3,4,1,0]},
-  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[34,37,12,14,3,0]},
-  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[8,22,35,22,10,3]}
+  {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[65,25,3,4,1,0,1,1,0,0,0]},
+  {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[30,33,12,14,3,0,3,3,1,1,0]},
+  {name:'Дорогой гараж', style:'modern', cost:70_000, chances:[6,19,28,17,9,3,4,4,4,4,2]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -321,11 +381,12 @@ function renderCatalog() {
     const selected = id === player.selected;
     card.className = selected ? 'bike-card current' : 'bike-card';
     card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' +
-      bike.name + '</h3><p class="muted">' + bike.type + '</p>' + rarityBadge(bike) +
+      bike.name + '</h3><p class="muted">' + bike.type + ' · ' + (bike.twoStroke ? '2Т' : '4Т') +
+      (bike.cc ? ' · ' + bike.cc + ' см³' : '') + '</p>' + rarityBadge(bike) +
       (owned ? '<span class="bike-state">В коллекции</span><p class="muted">Цена ' + money(bike.price) + ' ◈</p>' : '') +
       '</div><button></button></div><dl class="bike-specs"><div><dt>Мощность</dt><dd>' +
       bike.hp + ' л.с.</dd></div><div><dt>Вес</dt><dd>' + bike.weightKg +
-      ' кг</dd></div><div><dt>Максималка</dt><dd>' + bike.maxKmh + ' км/ч</dd></div></dl>';
+      ' кг</dd></div><div><dt>Максималка</dt><dd>' + bike.maxKmh + ' км/ч</dd></div><div><dt>Передачи</dt><dd>' + bike.gearCount + '</dd></div></dl>';
     const preview = card.querySelector('canvas');
     preview.setAttribute('aria-label',bike.name);
     const paint = preview.getContext('2d');
@@ -417,7 +478,7 @@ function renderPanels() {
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
       ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
-      garage.chances.map((chance,id) => chance > 0 ? '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
+      garage.chances.map((chance,id) => chance > 0 ? '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) + ' <small>· ' + bikes[id].gearCount + ' пер.</small>' +
         '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>' : '').join('') + '</ul>';
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
@@ -509,7 +570,7 @@ const scrapeResetAngle = 80*Math.PI/180;
 const sparkDuration = 0.39;
 let run;
 function restart() {
-  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, sparkX:0, down:0, exhaust:[], exhaustTimer:0,
+  run = {x:0, speed:0, gear:1, rpm:bikes[player.selected].idleRPM, shift:0, throttle:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, sparkX:0, down:0, exhaust:[], exhaustTimer:0,
     suspension:{front:{travel:0,velocity:0},rear:{travel:0,velocity:0},raised:0}};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
@@ -523,6 +584,10 @@ function crash() {
   resetTricks();
   run.sparks = 0;
   run.speed = 0;
+  run.gear = 1;
+  run.shift = 0;
+  run.throttle = 0;
+  run.rpm = bikes[player.selected].idleRPM;
   run.down = 0.8;
   feedback('Падение. Когда мотик встанет, можно снова дать газ.');
 }
@@ -565,6 +630,32 @@ function chassisPose(bike,suspension) {
   return {drop:(front+rear)/2, tilt:Math.atan2(front-rear,bike.reach*2)};
 }
 
+const gearLift = [1,0.89,0.78,0.68,0.59,0.53];
+const shiftRecovery = 0.13;
+
+function updateTransmission(dt,bike,gas) {
+  run.throttle += (Number(gas)-run.throttle)*(1-Math.exp(-dt*(gas ? 20 : 32)));
+  run.shift = Math.max(0,run.shift-dt);
+  const roadFraction = run.speed*kmhPerSpeedUnit/bike.maxKmh;
+  const ratio = bike.gearRatios[run.gear-1];
+  if (run.shift === 0) {
+    const next = gas && run.gear < bike.gearCount && roadFraction*ratio >= 0.91;
+    const previous = !gas && run.gear > 1 && roadFraction*bike.gearRatios[run.gear-2] < 0.78;
+    if (next || previous) {
+      run.gear += next ? 1 : -1;
+      run.shift = bike.shiftDuration+shiftRecovery;
+    }
+  }
+  const normalized = Math.min(1,roadFraction*bike.gearRatios[run.gear-1]);
+  const rpmTarget = bike.idleRPM+(bike.maxRPM-bike.idleRPM)*normalized;
+  run.rpm += (rpmTarget-run.rpm)*(1-Math.exp(-dt*(run.shift > shiftRecovery ? 27 : 14)));
+  const revs = (run.rpm-bike.idleRPM)/(bike.maxRPM-bike.idleRPM);
+  const powerBand = Math.max(0,Math.min(1,(revs-0.42)/0.28));
+  const enginePull = bike.twoStroke ? 0.72+0.45*powerBand : 0.92+0.13*Math.sin(revs*Math.PI*0.86);
+  const coupling = 0.1+0.9*Math.max(0,1-run.shift/shiftRecovery);
+  return {enginePull,coupling};
+}
+
 function updateRide(dt,bike,gas,lean) {
   if (run.down > 0) {
     run.down -= dt;
@@ -574,7 +665,10 @@ function updateRide(dt,bike,gas,lean) {
   run.sparks = Math.max(0,run.sparks-dt);
   const braking = !gas && lean > 0;
   const before = run.speed;
-  const accelerationOnRoad = gas ? bike.acceleration : braking ? -3.2 : -1.65;
+  const {enginePull,coupling} = updateTransmission(dt,bike,gas);
+  const gearing = 0.73+0.27*bike.gearRatios[run.gear-1]/bike.gearRatios[0];
+  const accelerationOnRoad = gas ? bike.acceleration*enginePull*gearing*coupling*run.throttle-0.38 :
+    braking ? -3.2 : -1.65;
   run.speed = Math.max(0,Math.min(bike.maxKmh/kmhPerSpeedUnit,before + accelerationOnRoad*dt));
   run.x += run.speed*57*dt;
   if (run.speed > 0 && dt > 0) {
@@ -592,10 +686,14 @@ function updateRide(dt,bike,gas,lean) {
     return;
   }
   const lift = -run.pitch;
-  const drive = gas ? Math.min(1,run.speed/2) : 0;
-  const riderTorque = lean < 0 ? bike.lift*drive : -3.1*lean;
+  const drive = gas ? run.throttle*Math.min(1,run.speed/2) : 0;
+  const riderTorque = lean < 0 ? 1.8*drive : -3.1*lean;
   const gravityTorque = -2.05*Math.cos(lift) + 0.55*Math.sin(lift);
-  const throttleTorque = drive*(bike.throttleLift ?? 1)*(0.78 + 0.22*Math.min(1,run.speed/4));
+  const powerToWeight = bike.hp/bike.weightKg;
+  const speedMultiplier = 0.82+0.18*Math.min(1,run.speed/4);
+  const attitude = 1+0.13*Math.sin(lift);
+  const throttleTorque = 2.45*(powerToWeight/0.30)*gearLift[run.gear-1]*enginePull*
+    drive*speedMultiplier*attitude*coupling*(lean < 0 ? 1 : 0.53);
   const acceleration = riderTorque + gravityTorque + throttleTorque - 2.5*run.pitchSpeed;
   run.pitchSpeed += acceleration*dt;
   const nextLift = Math.max(0,lift+run.pitchSpeed*dt);
@@ -947,6 +1045,8 @@ function draw() {
     ctx.restore();
   }
   el('speed').textContent=Math.round(run.speed*kmhPerSpeedUnit)+' км/ч';
+  const display = run.gear+' / '+bike.gearCount+' · '+Math.round(run.rpm/100)*100+' об/мин';
+  if (el('gear-rpm').textContent !== display) el('gear-rpm').textContent=display;
   const lift = -run.pitch;
   el('balance').hidden = run.down > 0 || lift < 0.04;
   if (!el('balance').hidden) {
@@ -1146,6 +1246,7 @@ function finishGarageReveal() {
   drawGarageReveal(1,1,reveal.reel.length-1);
   const bike = bikes[reveal.id];
   el('reveal-name').textContent = bike.name;
+  el('reveal-specs').textContent = bike.gearCount+' пер. · '+bike.hp+' л.с. · '+bike.weightKg+' кг · '+bike.maxKmh+' км/ч';
   el('reveal-rarity').className = 'rarity '+bike.rarity;
   el('reveal-rarity').textContent = rarities[bike.rarity];
   const detail = el('reveal-detail');
@@ -1428,13 +1529,77 @@ walletAd.onclick = async () => {
   }
 };
 
+let engineAudio = null;
+let engineSoundEnabled = true;
+const engineSoundButton = el('engine-sound');
+engineSoundButton.textContent = 'Звук двигателя: вкл.';
+engineSoundButton.setAttribute('aria-pressed','true');
+
+function activateEngineAudio() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext || !engineSoundEnabled) return;
+  if (!engineAudio) {
+    const context = new AudioContext();
+    const fundamental = context.createOscillator();
+    const harmonic = context.createOscillator();
+    const overtone = context.createGain();
+    const filter = context.createBiquadFilter();
+    const volume = context.createGain();
+    fundamental.type = 'triangle';
+    harmonic.type = 'sawtooth';
+    filter.type = 'lowpass';
+    volume.gain.value = 0;
+    fundamental.connect(filter);
+    harmonic.connect(overtone).connect(filter);
+    filter.connect(volume).connect(context.destination);
+    fundamental.start();
+    harmonic.start();
+    engineAudio = {context,fundamental,harmonic,overtone,filter,volume};
+  }
+  engineAudio.context.resume().catch(()=>{});
+}
+
+function mixEngineAudio(riding) {
+  if (!engineAudio) return;
+  const {context,fundamental,harmonic,overtone,filter,volume} = engineAudio;
+  const bike = bikes[player.selected];
+  const time = context.currentTime;
+  const revs = (run.rpm-bike.idleRPM)/(bike.maxRPM-bike.idleRPM);
+  const combustion = run.rpm/(bike.twoStroke ? 60 : 120);
+  const playing = riding && engineSoundEnabled && run.down <= 0;
+  const cut = run.shift > shiftRecovery ? 0.3 : 1;
+  fundamental.frequency.setTargetAtTime(combustion,time,0.038);
+  harmonic.frequency.setTargetAtTime(combustion*(bike.twoStroke ? 2 : 3),time,0.038);
+  overtone.gain.setTargetAtTime(bike.twoStroke ? 0.26 : 0.13,time,0.05);
+  filter.frequency.setTargetAtTime((bike.twoStroke ? 840 : 550)+revs*1320,time,0.05);
+  volume.gain.setTargetAtTime(playing ? (0.022+run.throttle*0.055)*cut : 0,time,0.05);
+}
+
+engineSoundButton.onclick = () => {
+  engineSoundEnabled = !engineSoundEnabled;
+  engineSoundButton.textContent = 'Звук двигателя: '+(engineSoundEnabled ? 'вкл.' : 'выкл.');
+  engineSoundButton.setAttribute('aria-pressed',String(engineSoundEnabled));
+  if (engineSoundEnabled) activateEngineAudio();
+  else mixEngineAudio(false);
+};
+document.addEventListener('pointerdown',event => {
+  if (event.target.closest('[data-action="throttle"]')) activateEngineAudio();
+});
+window.addEventListener('keydown',event => {
+  if (tab==='ride' && keys.get(event.code)==='throttle' && !event.repeat) activateEngineAudio();
+});
+document.addEventListener('visibilitychange',() => {
+  if (document.hidden) mixEngineAudio(false);
+});
+
 restart();
 save();
 renderPanels();
 let last=0;
 let lastProgressSave=0;
 function frame(now) {
-  if (tab==='ride' && !walletDialog.open && !document.hidden) {
+  const riding = tab==='ride' && !walletDialog.open && !document.hidden;
+  if (riding) {
     update(last ? Math.min((now-last)/1000,0.033) : 0);
     draw();
     if (progressDirty && now-lastProgressSave >= 2500) {
@@ -1442,6 +1607,7 @@ function frame(now) {
       lastProgressSave = now;
     }
   }
+  mixEngineAudio(riding);
   last=now;
   requestAnimationFrame(frame);
 }
