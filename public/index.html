@@ -67,7 +67,7 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <button class="control" data-action="back">На себя <small>←</small></button>
 <button class="control" data-action="forward">Вперёд / тормоз <small>→</small></button>
 </div>
-<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для второго чирка опусти мотик до 80° или ниже, затем снова коснись крылом дороги. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
+<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для каждого следующего чирка опусти мотик до 80° или ниже, затем снова коснись крылом дороги. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
 </section>
 <section id="shop" hidden>
 <h2>Мотоциклы</h2>
@@ -509,14 +509,13 @@ function updateRide(dt,bike,gas,lean) {
     run.twelve = true;
     feedback('12 o’clock · теперь опусти переднее колесо');
   }
-  if (nextLift <= scrapeResetAngle && run.scrapeCount < 2) run.scrapeArmed = true;
+  if (nextLift <= scrapeResetAngle) run.scrapeArmed = true;
   if (nextLift >= twelveAngle && tailY(bike,nextLift) >= 0 && run.scrapeArmed) {
     run.scrapeCount += 1;
     run.scrapeArmed = false;
     run.pitchSpeed = Math.min(run.pitchSpeed,0.2);
     run.sparks = 0.23;
-    feedback(run.scrapeCount === 1 ? 'Чирк крылом · опусти до 80° для второго' :
-      'Два чирка · опусти переднее колесо');
+    feedback('Чирк крылом ×'+run.scrapeCount+' · опусти до 80° для следующего');
   }
   if (nextLift >= 0.35 && run.speed > 1.5) {
     run.wheelie += dt;
@@ -569,7 +568,7 @@ function bankWheelie() {
     amount += trickCoins.twelve;
   }
   if (run.scrapeCount > 0) {
-    labels.push(run.scrapeCount === 2 ? 'Чирк крылом ×2' : 'Чирк крылом');
+    labels.push(run.scrapeCount > 1 ? 'Чирк крылом ×'+run.scrapeCount : 'Чирк крылом');
     amount += run.scrapeCount*trickCoins.scrape;
   }
   if (amount > 0) reward(labels.join(' + '),amount);
