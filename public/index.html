@@ -31,7 +31,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 .catalog-filters{display:flex;gap:7px;margin:12px 0}.catalog-filters button{padding:7px 12px}.catalog-filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 .bike-card.current{border-color:#697a45}.bike-state{margin-left:8px;color:var(--muted);font-size:12px}.bike-specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}.bike-specs div{background:#181d16;border-radius:7px;padding:8px}.bike-specs dt{font-size:11px;color:var(--muted)}.bike-specs dd{margin:2px 0 0;font-weight:800;font-size:13px}.bike-card .row button{flex-shrink:0}
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
-.rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}
+.rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}.legendary{color:#ffd477}
 .odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
 #garage-reveal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#131819;color:var(--text);overflow:hidden}
 #garage-reveal::backdrop{background:#131819}
@@ -170,12 +170,25 @@ const bikes = [
       ['#4c70d4',[[-10,-24],[2,-27],[12,-24],[14,-21],[6,-22],[-2,-21]]],
       ['#1b326b',[[-6,-20],[3,-21],[12,-20],[8,-16],[3,-12],[-2,-17]]],
     ]},
+  {name:'Yamaha YZ450F', type:'Мотокросс', rarity:'legendary', price:1_000_000, duplicate:150_000, maxKmh:140, hp:60, weightKg:109,
+    acceleration:8.7, throttleLift:1.28, lift:2.68, reach:29, rear:14, front:16, height:23,
+    frame:'#b9c1c6', guard:'#204399', fender:'#3159bf', plate:'#2548a8', plateLight:false, rim:'#b4bdc3',
+    motor:'#b0b4b2', pipe:'#92989a', helmet:'#2d56c6', badge:'YZ450F', badgeX:-12,
+    panels:[
+      ['#274bab',[[-44,-23],[-28,-24],[-14,-23],[-8,-18],[-18,-14],[-30,-17],[-35,-21]]],
+      ['#597cda',[[-42,-23],[-27,-23],[-16,-22],[-22,-20],[-35,-21]]],
+      ['#26366c',[[-34,-20],[-18,-19],[-11,-18],[-17,-15],[-26,-16]]],
+      ['#3157bf',[[-12,-23],[2,-29],[14,-25],[18,-22],[13,-16],[7,-12],[2,-15],[-5,-18]]],
+      ['#5277d7',[[-10,-23],[2,-28],[12,-25],[16,-22],[8,-22],[2,-25]]],
+      ['#192b66',[[-2,-21],[10,-22],[15,-21],[10,-17],[5,-14],[4,-17]]],
+      ['#377bdf',[[1,-22],[12,-22],[9,-20],[4,-20]]],
+    ]},
 ];
-const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
+const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
 const garages = [
-  {name:'Ветхий гараж', style:'wood', cost:24_000, chances:[67,25,3,4,1]},
-  {name:'Дешёвый гараж', style:'metal', cost:42_000, chances:[34,37,12,14,3]},
-  {name:'Дорогой гараж', style:'modern', cost:68_000, chances:[8,23,36,23,10]}
+  {name:'Ветхий гараж', style:'wood', cost:24_000, chances:[67,25,3,4,1,0]},
+  {name:'Дешёвый гараж', style:'metal', cost:42_000, chances:[34,37,12,14,3,0]},
+  {name:'Дорогой гараж', style:'modern', cost:68_000, chances:[8,22,35,22,10,3]}
 ];
 function rarityBadge(bike) {
   return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
@@ -267,8 +280,8 @@ function renderPanels() {
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
       ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
-      garage.chances.map((chance,id) => '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
-        '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>').join('') + '</ul>';
+      garage.chances.map((chance,id) => chance > 0 ? '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
+        '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>' : '').join('') + '</ul>';
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
     drawGarage(illustration.getContext('2d'),garage.style);
@@ -751,7 +764,8 @@ let reveal = null;
 
 function openGarageReveal(garage,art,id,duplicate) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reel = [...Array.from({length:13},(_,index) => (index+id+1)%bikes.length),id];
+  const pool = garage.chances.flatMap((chance,index) => chance > 0 ? [index] : []);
+  const reel = [...Array.from({length:13},(_,index) => pool[(index+id+1)%pool.length]),id];
   reveal = {garage,art,id,duplicate,reel,started:performance.now(),done:false};
   el('notice').textContent = '';
   el('reveal-title').textContent = garage.name;
