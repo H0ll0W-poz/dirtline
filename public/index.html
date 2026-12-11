@@ -372,7 +372,7 @@ function update(dt) {
     feedback(run.scrapeCount === 1 ? 'Чирк крылом · опусти до 80° для второго' :
       'Два чирка · опусти переднее колесо');
   }
-  if (nextLift >= 0.35 && nextLift <= 0.86 && run.speed > 1.5) {
+  if (nextLift >= 0.35 && run.speed > 1.5) {
     run.wheelie += dt;
     if (!run.twelve) feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
   }
@@ -427,7 +427,7 @@ function bankWheelie() {
     amount += run.scrapeCount*trickCoins.scrape;
   }
   if (amount > 0) reward(labels.join(' + '),amount);
-  else feedback('Удержи мотик в зелёной зоне чуть дольше.');
+  else feedback('Удержи переднее колесо в воздухе чуть дольше.');
   resetTricks();
 }
 
