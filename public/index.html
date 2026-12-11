@@ -357,7 +357,8 @@ const twelveAngle = Math.PI*0.47;
 const scrapeResetAngle = 80*Math.PI/180;
 let run;
 function restart() {
-  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, down:0, exhaust:[], exhaustTimer:0};
+  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, down:0, exhaust:[], exhaustTimer:0,
+    suspension:{front:{travel:0,velocity:0},rear:{travel:0,velocity:0},raised:0}};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
@@ -375,14 +376,47 @@ function crash() {
 function update(dt) {
   const bike = bikes[player.selected];
   const gas = active('throttle');
+  const lean = Number(active('forward')) - Number(active('back'));
+  const impactSpeed = Math.abs(run.pitchSpeed);
+  updateRide(dt,bike,gas,lean);
+  updateSuspension(dt,gas && lean < 0,impactSpeed);
   updateExhaust(bike,dt,gas && run.down <= 0);
+}
+
+function updateSuspension(dt,lifting,impactSpeed) {
+  const suspension = run.suspension;
+  if (run.down > 0) suspension.raised = 0;
+  else if (Math.abs(run.pitch) >= 0.12) suspension.raised = Math.sign(run.pitch);
+  else if (run.pitch === 0 && suspension.raised) {
+    const force = Math.min(115,50+impactSpeed*20);
+    const wheelie = suspension.raised < 0;
+    suspension.front.velocity += force*(wheelie ? 1 : 0.53);
+    suspension.rear.velocity += force*(wheelie ? 0.53 : 1);
+    suspension.raised = 0;
+  }
+  const squat = run.down <= 0 && lifting ? Math.max(0,1-Math.abs(run.pitch)/0.38) : 0;
+  stepSpring(suspension.front,-1.3*squat,dt);
+  stepSpring(suspension.rear,6.8*squat,dt);
+}
+
+function stepSpring(spring,target,dt) {
+  spring.velocity += ((target-spring.travel)*205-spring.velocity*15)*dt;
+  spring.travel += spring.velocity*dt;
+}
+
+function chassisPose(bike,suspension) {
+  const front = suspension?.front.travel ?? 0;
+  const rear = suspension?.rear.travel ?? 0;
+  return {drop:(front+rear)/2, tilt:Math.atan2(front-rear,bike.reach*2)};
+}
+
+function updateRide(dt,bike,gas,lean) {
   if (run.down > 0) {
     run.down -= dt;
     if (run.down <= 0) { run.pitch = 0; run.pitchSpeed = 0; }
     return;
   }
   run.sparks = Math.max(0,run.sparks-dt);
-  const lean = Number(active('forward')) - Number(active('back'));
   const braking = !gas && lean > 0;
   const before = run.speed;
   const accelerationOnRoad = gas ? bike.acceleration : braking ? -3.2 : -1.65;
@@ -575,8 +609,10 @@ function updateExhaust(bike,dt,gas) {
   if (run.exhaustTimer > 0) return;
   run.exhaustTimer = 0.045 + Math.random()*0.02;
   const {pivotX,pivotY,y,angle} = bikePose(bike);
-  const localX = -27-pivotX;
-  const localY = -bike.height+5-pivotY;
+  const {drop,tilt} = chassisPose(bike,run.suspension);
+  const tipX = -27, tipY = -bike.height+5;
+  const localX = tipX*Math.cos(tilt)-tipY*Math.sin(tilt)-pivotX;
+  const localY = tipX*Math.sin(tilt)+tipY*Math.cos(tilt)+drop-pivotY;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   run.exhaust.push({
@@ -613,7 +649,7 @@ function draw() {
   ctx.rotate(angle);
   ctx.scale(bikeScale,bikeScale);
   ctx.translate(-pivotX,-pivotY);
-  drawBike(ctx,bike,run.x,true);
+  drawBike(ctx,bike,run.x,true,run.suspension);
   ctx.restore();
   if (run.sparks > 0) {
     for(let i=0;i<5;i++) {
@@ -856,7 +892,7 @@ window.addEventListener('resize',() => {
   if (reveal?.done) drawGarageReveal(1,1,reveal.reel.length-1);
 });
 
-function drawBike(paint,bike,distance,rider) {
+function drawBike(paint,bike,distance,rider,suspension) {
   function line(points,color,width) {
     paint.beginPath();
     points.forEach(([x,y],i) => i ? paint.lineTo(x,y) : paint.moveTo(x,y));
@@ -897,8 +933,17 @@ function drawBike(paint,bike,distance,rider) {
     paint.restore();
   }
 
-  line([[rear,15-bike.rear],[-7,-4]],'#aeb4b6',3.3);
-  line([[rear,15-bike.rear-2],[-7,-5.7]],'#545b60',0.7);
+  const {drop,tilt} = chassisPose(bike,suspension);
+  const cos = Math.cos(tilt);
+  const sin = Math.sin(tilt);
+  const axleInChassis = (x,y) => [x*cos+(y-drop)*sin,-x*sin+(y-drop)*cos];
+  const [rearX,rearY] = axleInChassis(rear,15-bike.rear);
+  const [frontX,frontY] = axleInChassis(front,15-bike.front);
+  paint.save();
+  paint.translate(0,drop);
+  paint.rotate(tilt);
+  line([[rearX,rearY],[-7,-4]],'#aeb4b6',3.3);
+  line([[rearX,rearY-2],[-7,-5.7]],'#545b60',0.7);
   line([[-7,-4],[7,2],[stem,seat],[-8,seat],[-7,-4]],bike.frame,2.7);
   line([[-16,seat+5],[-5,-5]],'#8f9699',1.25);
   for(let i=0;i<4;i++) {
@@ -916,9 +961,9 @@ function drawBike(paint,bike,distance,rider) {
   line([[-15,seat+10],[-27,seat+5]],'#a3a8a7',3.5);
   line([[-15,seat+10],[-26,seat+5.4]],'#61686b',1.15);
 
-  line([[front,15-bike.front],[stem,seat-4],[stem-5,seat-9],[stem+1,seat-9]],'#b9c3c4',2.8);
-  line([[stem-0.5,seat-3],[front-1,15-bike.front-2]],'#7b858b',0.75);
-  polygon(paint,bike.guard,[[front-6,seat+8],[front-3,seat+8],[front+2,15-bike.front-1],[front-1,15-bike.front+1]]);
+  line([[frontX,frontY],[stem,seat-4],[stem-5,seat-9],[stem+1,seat-9]],'#b9c3c4',2.8);
+  line([[stem-0.5,seat-3],[frontX-1,frontY-2]],'#7b858b',0.75);
+  polygon(paint,bike.guard,[[front-6,seat+8],[front-3,seat+8],[frontX+2,frontY-1],[frontX-1,frontY+1]]);
   polygon(paint,bike.fender,[[stem-4,seat+2],[front+4,seat+3],[front+12,seat+7],[front+14,seat+10],[front+4,seat+7],[stem-4,seat+6]]);
   polygon(paint,bike.frame,[[front-1,seat+5],[front+4,seat+5],[front+10,seat+8],[front+4,seat+6.6]]);
   polygon(paint,bike.plate,[[stem-5,seat-7],[stem+3,seat-7],[stem+7,seat-3],[stem+5,seat+3],[stem-1,seat+3]]);
@@ -947,6 +992,7 @@ function drawBike(paint,bike,distance,rider) {
     disk(2,seat-21,6.6,bike.helmet);
     line([[3,seat-21],[8,seat-21]],'#111610',2.6);
   }
+  paint.restore();
 }
 const walletDialog = el('wallet-shop');
 const walletStatus = el('wallet-status');
