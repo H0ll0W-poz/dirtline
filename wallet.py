@@ -23,7 +23,7 @@ STARS_READY = bool(DB_READY and re.fullmatch(r"[A-Za-z0-9_]{5,32}", SUPPORT))
 ADS_READY = bool(DB_READY and AD_BLOCK.isascii() and AD_BLOCK.isdigit() and AD_SECRET)
 
 
-def telegram_account(init_data):
+def telegram_identity(init_data):
     if not BOT_TOKEN or not isinstance(init_data, str) or len(init_data) > 16000:
         return None
     try:
@@ -39,16 +39,31 @@ def telegram_account(init_data):
             return None
         if not -60 <= time.time() - int(data["auth_date"]) <= 86400:
             return None
-        uid = json.loads(data["user"])["id"]
-        return uid if type(uid) is int and uid > 0 else None
+        user = json.loads(data["user"])
+        uid = user["id"]
+        return user if type(uid) is int and uid > 0 else None
     except (ValueError, KeyError, TypeError):
         return None
 
 
+def telegram_account(init_data):
+    identity = telegram_identity(init_data)
+    return identity["id"] if identity else None
+
+
 def db(action, uid, **details):
+    return db_call("dirtline_wallet", uid, action=action, **details)
+
+
+def claim_grants(uid, handle):
+    if isinstance(handle, str) and re.fullmatch(r"[A-Za-z0-9_]{5,32}", handle):
+        db_call("dirtline_claim_grants", uid, handle=handle)
+
+
+def db_call(function, uid, **details):
     request = Request(
-        DB_URL + "/rest/v1/rpc/dirtline_wallet",
-        data=json.dumps(dict(api_secret=DB_SECRET, action=action, account=uid, **details)).encode(),
+        DB_URL + "/rest/v1/rpc/" + function,
+        data=json.dumps(dict(api_secret=DB_SECRET, account=uid, **details)).encode(),
         headers={"apikey": DB_KEY, "Content-Type": "application/json"},
     )
     with urlopen(request, timeout=5) as response:
