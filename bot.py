@@ -96,6 +96,46 @@ def start_message(update):
     }
 
 
+OWNER_HANDLE = "ap3ct0bah_3a_ctaht"
+start_notice_wake = threading.Event()
+
+
+def register_start(message, chat_id):
+    if not wallet.DB_READY:
+        return
+    sender = message.get("from", {})
+    if sender.get("id") != chat_id or sender.get("is_bot"):
+        return
+    handle = sender.get("username")
+    if not isinstance(handle, str) or not re.fullmatch(r"[A-Za-z0-9_]{5,32}", handle):
+        handle = None
+    wallet.db_call("dirtline_start_notice", chat_id, action="register",
+                   handle=handle, is_owner=bool(handle and handle.lower() == OWNER_HANDLE))
+    start_notice_wake.set()
+
+
+def send_start_notices():
+    if not wallet.DB_READY:
+        return
+    configured.wait()
+    while True:
+        start_notice_wake.wait(timeout=30)
+        start_notice_wake.clear()
+        try:
+            for _ in range(20):
+                notice = wallet.db_call("dirtline_start_notice", None, action="take")
+                if not notice:
+                    break
+                description = f"@{notice['username']}" if notice["username"] else "Без username"
+                telegram("sendMessage", {
+                    "chat_id": notice["recipient"],
+                    "text": f"🏁 Новый игрок в DIRTLINE\n{description}\nTelegram ID: {notice['uid']}",
+                })
+                wallet.db_call("dirtline_start_notice", notice["uid"], action="sent")
+        except (OSError, ValueError, RuntimeError) as error:
+            logging.warning("Start notice delayed (%s)", type(error).__name__)
+
+
 class Handler(BaseHTTPRequestHandler):
     def api_headers(self):
         if self.headers.get("Origin") == GAME_URL.rstrip("/"):
@@ -180,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
             if not wallet.handle_update(telegram, update):
                 reply = start_message(update)
                 if reply is not None:
+                    register_start(update["message"], reply["chat_id"])
                     telegram("sendMessage", reply)
         except (OSError, ValueError, RuntimeError) as error:
             logging.warning("Telegram update failed (%s)", type(error).__name__)
@@ -235,4 +276,5 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "10000"))), Handler) as server:
         threading.Thread(target=configure_bot, daemon=True).start()
+        threading.Thread(target=send_start_notices, daemon=True).start()
         server.serve_forever()
