@@ -33,6 +33,14 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
 .rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}
 .odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
+#garage-reveal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#131819;color:var(--text);overflow:hidden}
+#garage-reveal::backdrop{background:#131819}
+#reveal-scene{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.reveal-heading,.reveal-bottom{position:absolute;left:0;right:0;text-align:center;padding:16px;pointer-events:none}
+.reveal-heading{top:env(safe-area-inset-top)}.reveal-heading h2{margin:0;font-size:clamp(23px,6vw,36px);text-shadow:0 2px 6px #000}
+.reveal-bottom{bottom:env(safe-area-inset-bottom);background:linear-gradient(transparent,#101410 38%);padding-top:26px}
+.reveal-bottom p{margin:3px 0 8px}.reveal-bottom button{pointer-events:auto;min-width:132px}
+#reveal-name{font-size:clamp(19px,5vw,27px);line-height:1.15;margin:0 0 6px}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
@@ -66,6 +74,19 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Рядом с шансом указана выплата за дубликат.</p><div id="garages"></div></section>
 <p id="notice" role="status"></p>
 </main>
+<dialog id="garage-reveal" aria-labelledby="reveal-title">
+  <canvas id="reveal-scene" aria-hidden="true"></canvas>
+  <div class="reveal-heading"><h2 id="reveal-title">Гараж</h2></div>
+  <div class="reveal-bottom">
+    <div id="reveal-prize" role="status" hidden>
+      <h3 id="reveal-name"></h3>
+      <span class="rarity" id="reveal-rarity"></span>
+      <p class="muted" id="reveal-detail"></p>
+    </div>
+    <p id="reveal-status" aria-live="polite">Подъезжаем к гаражу…</p>
+    <button id="reveal-action" type="button">Пропустить</button>
+  </div>
+</dialog>
 <script>
 'use strict';
 const kmhPerSpeedUnit = 13;
@@ -209,19 +230,15 @@ function renderPanels() {
     const button = card.querySelector('button');
     button.disabled = player.coins < garage.cost;
     button.onclick = () => {
-      if (player.coins < garage.cost) return;
+      if (reveal || player.coins < garage.cost) return;
       let roll = Math.random() * 100;
       const id = garage.chances.findIndex(chance => (roll -= chance) < 0);
+      const duplicate = player.owned.includes(id);
       player.coins -= garage.cost;
-      if (player.owned.includes(id)) {
-        player.coins += bikes[id].duplicate;
-        el('notice').textContent = bikes[id].name + ' уже в коллекции. +' + bikes[id].duplicate + ' ◈';
-      } else {
-        player.owned.push(id);
-        el('notice').textContent = 'В гараже выпал ' + bikes[id].name + ' · ' + rarities[bikes[id].rarity] + '!';
-      }
+      if (duplicate) player.coins += bikes[id].duplicate;
+      else player.owned.push(id);
       save();
-      renderPanels();
+      openGarageReveal(garage,illustration,id,duplicate);
     };
     return card;
   }));
@@ -582,6 +599,156 @@ function drawGarage(paint,style) {
     polygon(paint,'#5e6263',[[164,171],[449,171],[489,198],[143,198]]);
   }
 }
+
+const revealDialog = el('garage-reveal');
+const revealCanvas = el('reveal-scene');
+const revealPaint = revealCanvas.getContext('2d');
+const revealAction = el('reveal-action');
+const doorFrames = {wood:[217,91,173,83],metal:[220,91,229,78],modern:[160,86,288,85]};
+let reveal = null;
+
+function openGarageReveal(garage,art,id,duplicate) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reel = [...Array.from({length:13},(_,index) => (index+id+1)%bikes.length),id];
+  reveal = {garage,art,id,duplicate,reel,started:performance.now(),done:false};
+  el('notice').textContent = '';
+  el('reveal-title').textContent = garage.name;
+  el('reveal-prize').hidden = true;
+  el('reveal-status').hidden = false;
+  el('reveal-status').textContent = 'Подъезжаем к гаражу…';
+  revealAction.textContent = 'Пропустить';
+  revealAction.classList.remove('primary');
+  clearInput();
+  revealDialog.showModal();
+  revealAction.focus();
+  if (reducedMotion) finishGarageReveal();
+  else requestAnimationFrame(animateGarageReveal);
+}
+
+function animateGarageReveal(now) {
+  if (!reveal || reveal.done) return;
+  const elapsed = now-reveal.started;
+  if (elapsed >= 3800) {
+    finishGarageReveal();
+    return;
+  }
+  const approach = easeOut(elapsed/780);
+  const opening = easeOut((elapsed-680)/720);
+  const reelProgress = easeOut((elapsed-1320)/2480);
+  const status = elapsed < 680 ? 'Подъезжаем к гаражу…' :
+    elapsed < 1320 ? 'Двери открываются…' : 'Выбираем мотоцикл…';
+  if (el('reveal-status').textContent !== status) el('reveal-status').textContent = status;
+  drawGarageReveal(approach,opening,reelProgress*(reveal.reel.length-1));
+  requestAnimationFrame(animateGarageReveal);
+}
+
+function easeOut(progress) {
+  const t = Math.max(0,Math.min(1,progress));
+  return 1-Math.pow(1-t,3);
+}
+
+function drawGarageReveal(approach,opening,reelPosition) {
+  const {art,garage,reel} = reveal;
+  const width = revealCanvas.clientWidth;
+  const height = revealCanvas.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1,2);
+  const widthPx = Math.max(1,Math.round(width*dpr));
+  const heightPx = Math.max(1,Math.round(height*dpr));
+  if (revealCanvas.width !== widthPx || revealCanvas.height !== heightPx) {
+    revealCanvas.width = widthPx;
+    revealCanvas.height = heightPx;
+  }
+  const paint = revealPaint;
+  paint.setTransform(dpr,0,0,dpr,0,0);
+  paintBox(paint,'#202a2d',0,0,width,height);
+  paintBox(paint,'#272b28',0,height*0.52,width,height*0.48);
+  const [doorX,doorY,doorWidth,doorHeight] = doorFrames[garage.style];
+  const scale = Math.min(width/340,height/270)*(0.72+approach*0.45);
+  paint.save();
+  paint.translate(width/2,height*(0.47+approach*0.035));
+  paint.scale(scale,scale);
+  paint.translate(-doorX-doorWidth/2,-doorY-doorHeight/2);
+  paint.drawImage(art,0,0);
+  if (opening > 0) {
+    paintBox(paint,'#13181b',doorX,doorY,doorWidth,doorHeight);
+    paintBox(paint,'#383d37',doorX,doorY+doorHeight-12,doorWidth,12);
+    paintBox(paint,'#d9b786',doorX+doorWidth*0.38,doorY+5,doorWidth*0.24,2);
+
+    paint.save();
+    paint.beginPath();
+    paint.rect(doorX,doorY,doorWidth,doorHeight);
+    paint.clip();
+    const spacing = doorWidth*0.62;
+    const center = doorX+doorWidth/2;
+    const first = Math.max(0,Math.floor(reelPosition)-1);
+    const last = Math.min(reel.length-1,Math.ceil(reelPosition)+1);
+    for(let index=first;index<=last;index++) {
+      const offset = index-reelPosition;
+      paint.save();
+      paint.globalAlpha = Math.max(0,1-Math.abs(offset)*0.54);
+      paint.translate(center+offset*spacing,doorY+doorHeight-16);
+      drawBike(paint,bikes[reel[index]],0,false);
+      paint.restore();
+    }
+    paint.restore();
+
+    const leaf = doorWidth/2;
+    const visibleLeaf = leaf*(1-opening*0.94);
+    paint.drawImage(art,doorX,doorY,leaf,doorHeight,doorX,doorY,visibleLeaf,doorHeight);
+    paint.drawImage(art,doorX+leaf,doorY,leaf,doorHeight,
+      doorX+doorWidth-visibleLeaf,doorY,visibleLeaf,doorHeight);
+    paintBox(paint,'#292d29',doorX+visibleLeaf-1,doorY,1,doorHeight);
+    paintBox(paint,'#292d29',doorX+doorWidth-visibleLeaf,doorY,1,doorHeight);
+  }
+  paint.restore();
+
+  const vignette = paint.createRadialGradient(width/2,height/2,Math.min(width,height)*0.22,
+    width/2,height/2,Math.hypot(width,height)*0.57);
+  vignette.addColorStop(0,'#0000');
+  vignette.addColorStop(1,'#0c1012df');
+  paint.fillStyle = vignette;
+  paint.fillRect(0,0,width,height);
+}
+
+function finishGarageReveal() {
+  if (!reveal || reveal.done) return;
+  reveal.done = true;
+  drawGarageReveal(1,1,reveal.reel.length-1);
+  const bike = bikes[reveal.id];
+  el('reveal-name').textContent = bike.name;
+  el('reveal-rarity').className = 'rarity '+bike.rarity;
+  el('reveal-rarity').textContent = rarities[bike.rarity];
+  el('reveal-detail').textContent = reveal.duplicate ?
+    'Дубликат · +' + money(bike.duplicate) + ' ◈' : 'Добавлен в «Мои мотики»';
+  el('reveal-status').hidden = true;
+  el('reveal-prize').hidden = false;
+  revealAction.textContent = 'Готово';
+  revealAction.classList.add('primary');
+}
+
+function closeGarageReveal() {
+  if (!reveal) return;
+  if (!reveal.done) { finishGarageReveal(); return; }
+  const {garage,id,duplicate} = reveal;
+  reveal = null;
+  revealDialog.close();
+  el('notice').textContent = duplicate ? bikes[id].name + ' · +' + money(bikes[id].duplicate) + ' ◈' :
+    bikes[id].name + ' добавлен в «Мои мотики».';
+  renderPanels();
+  const buttons = el('garages').querySelectorAll('button');
+  const opener = buttons[garages.indexOf(garage)];
+  if (opener && !opener.disabled) opener.focus();
+  else document.querySelector('[data-tab="cases"]')?.focus();
+}
+
+revealAction.onclick = closeGarageReveal;
+revealDialog.addEventListener('cancel',event => {
+  event.preventDefault();
+  closeGarageReveal();
+});
+window.addEventListener('resize',() => {
+  if (reveal?.done) drawGarageReveal(1,1,reveal.reel.length-1);
+});
 
 function drawBike(paint,bike,distance,rider) {
   function line(points,color,width) {
