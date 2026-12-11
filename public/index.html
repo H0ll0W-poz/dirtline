@@ -61,7 +61,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <button class="control" data-action="back">На себя <small>←</small></button>
 <button class="control" data-action="forward">Вперёд / тормоз <small>→</small></button>
 </div>
-<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
+<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» помогает выровняться. За 12 o’clock и чирк задним крылом дают бонус после приземления. Для второго чирка опусти мотик до 80° или ниже, затем снова коснись крылом дороги. Для стоппи разгонись, отпусти газ, зажми «Вперёд / тормоз» и отпусти кнопку, чтобы вернуть заднее колесо на дорогу.</p>
 </section>
 <section id="shop" hidden>
 <h2>Мотоциклы</h2>
@@ -306,11 +306,12 @@ document.addEventListener('visibilitychange',() => { if (document.hidden) clearI
 
 const roadY = 317;
 const tau = Math.PI * 2;
-const trickCoins = {twelve:95, scrape:150};
+const trickCoins = {wheeliePerSecond:45, twelve:45, scrape:70, stoppieBase:25, stoppiePerSecond:40};
 const twelveAngle = Math.PI*0.47;
+const scrapeResetAngle = 80*Math.PI/180;
 let run;
 function restart() {
-  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrape:false, sparks:0, down:0};
+  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, stoppie:0, twelve:false, scrapeCount:0, scrapeArmed:true, sparks:0, down:0};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
@@ -362,11 +363,14 @@ function update(dt) {
     run.twelve = true;
     feedback('12 o’clock · теперь опусти переднее колесо');
   }
-  if (nextLift >= twelveAngle && tailY(bike,nextLift) >= 0 && !run.scrape) {
-    run.scrape = true;
+  if (nextLift <= scrapeResetAngle && run.scrapeCount < 2) run.scrapeArmed = true;
+  if (nextLift >= twelveAngle && tailY(bike,nextLift) >= 0 && run.scrapeArmed) {
+    run.scrapeCount += 1;
+    run.scrapeArmed = false;
     run.pitchSpeed = Math.min(run.pitchSpeed,0.2);
     run.sparks = 0.23;
-    feedback('Чирк задним крылом · пора выровняться');
+    feedback(run.scrapeCount === 1 ? 'Чирк крылом · опусти до 80° для второго' :
+      'Два чирка · опусти переднее колесо');
   }
   if (nextLift >= 0.35 && nextLift <= 0.86 && run.speed > 1.5) {
     run.wheelie += dt;
@@ -393,7 +397,7 @@ function updateStoppie(dt,braking) {
   }
   if (run.pitch === 0) {
     run.pitchSpeed = 0;
-    if (run.stoppie >= 0.28) reward('Чистое стоппи',55 + Math.round(run.stoppie*85));
+    if (run.stoppie >= 0.28) reward('Чистое стоппи',trickCoins.stoppieBase + Math.round(run.stoppie*trickCoins.stoppiePerSecond));
     else if (run.stoppie > 0) feedback('Удержи стоппи чуть дольше.');
     run.stoppie = 0;
   }
@@ -403,7 +407,8 @@ function resetTricks() {
   run.wheelie = 0;
   run.stoppie = 0;
   run.twelve = false;
-  run.scrape = false;
+  run.scrapeCount = 0;
+  run.scrapeArmed = true;
 }
 
 function bankWheelie() {
@@ -411,15 +416,15 @@ function bankWheelie() {
   let amount = 0;
   if (run.wheelie >= 0.35) {
     labels.push('Чистое вилли');
-    amount += Math.round(run.wheelie*92);
+    amount += Math.round(run.wheelie*trickCoins.wheeliePerSecond);
   }
   if (run.twelve) {
     labels.push('12 o’clock');
     amount += trickCoins.twelve;
   }
-  if (run.scrape) {
-    labels.push('Чирк крылом');
-    amount += trickCoins.scrape;
+  if (run.scrapeCount > 0) {
+    labels.push(run.scrapeCount === 2 ? 'Чирк крылом ×2' : 'Чирк крылом');
+    amount += run.scrapeCount*trickCoins.scrape;
   }
   if (amount > 0) reward(labels.join(' + '),amount);
   else feedback('Удержи мотик в зелёной зоне чуть дольше.');
