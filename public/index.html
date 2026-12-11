@@ -28,8 +28,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1.55}
 .control small{display:block;color:inherit;opacity:.72;font-size:10px}
 p{line-height:1.45}h2{font-size:26px;margin:6px 0}article{background:var(--panel);border:1px solid var(--line);border-radius:13px;margin:10px 0;padding:13px}
 article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height:102px;aspect-ratio:auto;background:#181d16;border-radius:8px;margin-bottom:10px}.balance{position:absolute;inset:auto 16px 13px;background:#161c17ec;border:1px solid #48543e;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}.meter{height:6px;position:relative;margin-top:5px;border-radius:20px;background:#444a40}.meter::before{content:"";position:absolute;left:35%;width:39%;height:100%;border-radius:20px;background:var(--lime)}.meter i{position:absolute;top:-3px;width:3px;height:12px;background:white;border-radius:2px;transform:translateX(-50%)}
-.case-door{height:67px;border:2px solid #53634a;border-radius:7px 7px 2px 2px;margin-bottom:12px;background:repeating-linear-gradient(#35432f 0 7px,#283424 8px 10px);display:grid;place-items:center}
-.case-door span{background:#151813;border:1px solid #526147;padding:4px 10px;color:var(--lime);font-weight:900;letter-spacing:.11em}
+.garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
+.rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}
+.odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
 #notice{min-height:26px;margin-bottom:4px;color:var(--lime)}[hidden]{display:none!important}
 </style>
 </head>
@@ -42,7 +43,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <button data-tab="cases" aria-pressed="false" aria-controls="cases">Гаражи</button>
 </nav>
 <section id="ride">
-<div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на грунтовой трассе"></canvas>
+<div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на ровной городской дороге"></canvas>
 <div class="hud"><span id="bike-name"></span><span id="speed">0 км/ч</span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
 <p id="feedback" aria-live="polite">Зажми газ, чтобы начать заезд.</p>
 <div class="controls">
@@ -50,7 +51,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <button class="control" data-action="back">На себя <small>←</small></button>
 <button class="control" data-action="forward">Вперёд <small>→</small></button>
 </div>
-<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» опускает переднее колесо. На трамплине крути сальто и приземляйся на оба колеса. За удачные трюки дают монеты.</p>
+<p class="muted">Для вилли разгонись и подними переднее колесо кнопкой «На себя». Короткими нажатиями держи указатель в зелёной зоне. «Вперёд» опускает переднее колесо. За чистое вилли с опусканием переднего колеса дают монеты.</p>
 </section>
 <section id="shop" hidden><h2>Мотоциклы</h2><p class="muted">TT125 легче поднять, K1 плавнее реагирует на наклон, а Super Max 300 PRO быстрее разгоняется.</p><div id="catalog"></div></section>
 <section id="cases" hidden><h2>Гаражи с призами</h2><p class="muted">Открываются за игровые монеты. Дубликат приносит указанную компенсацию.</p><div id="garages"></div></section>
@@ -59,20 +60,26 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 <script>
 'use strict';
 const bikes = [
-  {name:'Kayo TT125', type:'Питбайк', price:0, color:'#f68d38', accent:'#fff7ed',
-    speed:5.8, acceleration:5.1, spin:5.2, lift:2.65, reach:20, rear:10, front:12, height:16,
+  {name:'Kayo TT125', type:'Питбайк', rarity:'common', price:0, color:'#f68d38', accent:'#fff7ed',
+    speed:5.8, acceleration:5.1, lift:2.65, reach:20, rear:10, front:12, height:16,
     body:[[-29,-15],[-7,-18],[11,-17],[7,-9],[-6,-8],[-18,-12]], number:'125'},
-  {name:'Kayo K1', type:'Эндуро', price:850, color:'#f47b25', accent:'#f7f4e8',
-    speed:7.0, acceleration:5.8, spin:5.0, lift:2.3, reach:25, rear:13, front:15, height:20,
+  {name:'Kayo K1', type:'Эндуро', rarity:'rare', price:850, color:'#f47b25', accent:'#f7f4e8',
+    speed:7.0, acceleration:5.8, lift:2.3, reach:25, rear:13, front:15, height:20,
     body:[[-36,-18],[-13,-22],[5,-24],[14,-19],[8,-9],[-8,-10],[-24,-14]], number:'K1'},
-  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', price:1750, color:'#3486ff', accent:'#93e3ff',
-    speed:8.5, acceleration:6.7, spin:5.8, lift:2.55, reach:27, rear:14, front:15, height:22,
+  {name:'Progasi Super Max 300 PRO', type:'Эндуро · синий', rarity:'epic', price:1750, color:'#3486ff', accent:'#93e3ff',
+    speed:8.5, acceleration:6.7, lift:2.55, reach:27, rear:14, front:15, height:22,
     body:[[-38,-19],[-15,-24],[8,-26],[17,-20],[10,-9],[2,-13],[-8,-10],[-24,-15]], number:'300'}
 ];
+const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический'};
 const garages = [
-  {name:'Грунтовый гараж', number:'01', cost:350, refund:140, pool:[[0,50],[1,40],[2,10]]},
-  {name:'Гоночный гараж', number:'02', cost:850, refund:340, pool:[[1,65],[2,35]]}
+  {name:'Ветхий гараж', style:'wood', cost:180, refund:65, chances:[80,18,2]},
+  {name:'Дешёвый гараж', style:'metal', cost:400, refund:160, chances:[52,39,9]},
+  {name:'Дорогой гараж', style:'modern', cost:850, refund:350, chances:[20,48,32]}
 ];
+function rarityBadge(bike) {
+  return '<span class="rarity ' + bike.rarity + '">' + rarities[bike.rarity] + '</span>';
+}
+
 const storageKey = 'dirtline.v2';
 function load() {
   const starter = {coins:350, owned:[0], selected:0};
@@ -111,7 +118,7 @@ function renderPanels() {
     const card = document.createElement('article');
     const owned = player.owned.includes(id);
     card.innerHTML = '<canvas class="bike-preview" width="420" height="102" role="img"></canvas><div class="row"><div><h3>' + bike.name +
-      '</h3><p class="muted">' + bike.type + ' · ' + Math.round(bike.speed * 13) + ' км/ч</p></div><button></button></div>';
+      '</h3><p class="muted">' + bike.type + ' · ' + Math.round(bike.speed * 13) + ' км/ч</p>' + rarityBadge(bike) + '</div><button></button></div>';
     const preview = card.querySelector('canvas');
     preview.setAttribute('aria-label',bike.name);
     const paint = preview.getContext('2d');
@@ -136,23 +143,28 @@ function renderPanels() {
   }));
   el('garages').replaceChildren(...garages.map(garage => {
     const card = document.createElement('article');
-    card.innerHTML = '<div class="case-door"><span>ГАРАЖ ' + garage.number + '</span></div><div class="row"><h3>' +
+    card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
-      ' ◈</button></div><p class="muted">' + garage.pool.map(([id,chance]) => bikes[id].name + ' ' + chance + '%').join(' · ') +
-      '</p><small>Дубликат: +' + garage.refund + ' ◈</small>';
+      ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
+      garage.chances.map((chance,id) => '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) +
+        '</span><strong>' + chance + '%</strong></li>').join('') +
+      '</ul><small>Дубликат: +' + garage.refund + ' ◈</small>';
+    const illustration = card.querySelector('canvas');
+    illustration.setAttribute('aria-label',garage.name);
+    drawGarage(illustration.getContext('2d'),garage.style);
     const button = card.querySelector('button');
     button.disabled = player.coins < garage.cost;
     button.onclick = () => {
       if (player.coins < garage.cost) return;
       let roll = Math.random() * 100;
-      const [id] = garage.pool.find(([,chance]) => (roll -= chance) < 0);
+      const id = garage.chances.findIndex(chance => (roll -= chance) < 0);
       player.coins -= garage.cost;
       if (player.owned.includes(id)) {
         player.coins += garage.refund;
         el('notice').textContent = bikes[id].name + ' уже в коллекции. +' + garage.refund + ' ◈';
       } else {
         player.owned.push(id);
-        el('notice').textContent = 'В гараже выпал ' + bikes[id].name + '! Его можно выбрать в разделе «Мотики».';
+        el('notice').textContent = 'В гараже выпал ' + bikes[id].name + ' · ' + rarities[bikes[id].rarity] + '!';
       }
       save();
       renderPanels();
@@ -213,24 +225,11 @@ window.addEventListener('keyup', event => { heldKeys.delete(event.code); syncCon
 window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',() => { if (document.hidden) clearInput(); });
 
-const runway = 230;
-const loop = 1340 + runway;
+const roadY = 317;
 const tau = Math.PI * 2;
-const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle));
-function ground(x) {
-  const lane = ((x % loop) + loop) % loop - runway;
-  if (lane < 310) return 317;
-  if (lane < 467) return 317 - 57 * (1 - Math.cos((lane - 310) / 157 * Math.PI)) / 2;
-  if (lane < 620) return 260 + (lane - 467) * 57 / 153;
-  if (lane < 860) return 317;
-  if (lane < 1040) return 317 - (lane - 860) * 65 / 180;
-  if (lane < 1185) return 252 + (lane - 1040) * 65 / 145;
-  return 317;
-}
-const slope = x => Math.atan2(ground(x+23)-ground(x-23),46);
 let run;
 function restart() {
-  run = {x:0, speed:0, y:ground(0)-15, pitch:0, pitchSpeed:0, vy:0, air:false, rotation:0, wheelie:0, down:0, ramp:null};
+  run = {x:0, speed:0, pitch:0, pitchSpeed:0, wheelie:0, down:0};
 }
 function feedback(message) { if (el('feedback').textContent !== message) el('feedback').textContent = message; }
 function reward(label, amount) {
@@ -239,12 +238,9 @@ function reward(label, amount) {
   feedback(label + ' · +' + amount + ' ◈');
 }
 function crash() {
-  run.air = false;
-  run.rotation = 0;
   run.wheelie = 0;
   run.speed = 0;
   run.down = 0.8;
-  run.y = ground(run.x)-15;
   feedback('Падение. Когда мотик встанет, можно снова дать газ.');
 }
 function update(dt) {
@@ -256,60 +252,27 @@ function update(dt) {
   const bike = bikes[player.selected];
   const gas = active('throttle');
   const lean = Number(active('forward')) - Number(active('back'));
-  const previous = run.x;
   run.speed = Math.max(0, Math.min(bike.speed, run.speed + (gas ? bike.acceleration : -1.65 - Math.max(0,lean)*2.1) * dt));
   run.x += run.speed * 57 * dt;
-  const base = slope(run.x);
-  const surface = ground(run.x)-15;
-  const segment = Math.floor(previous / loop) * loop;
-  const lip = [segment+runway+467,segment+runway+1040].find(x => previous < x && run.x >= x);
-  if (lip && !run.air && run.speed > 3.1) {
-    run.air = true;
-    run.rotation = 0;
-    run.vy = -215 - run.speed * 21;
-    run.ramp = lip;
-    bankWheelie();
-    run.pitch = wrap(run.pitch + slope(previous));
+  const lift = -run.pitch;
+  const drive = gas ? Math.min(1,run.speed/2) : 0;
+  const riderTorque = lean < 0 ? bike.lift*drive : -3.1*lean;
+  const gravityTorque = -2.05*Math.cos(lift) + 0.55*Math.sin(lift);
+  const throttleTorque = drive*(0.78 + 0.22*Math.min(1,run.speed/4));
+  const acceleration = riderTorque + gravityTorque + throttleTorque - 2.5*run.pitchSpeed;
+  run.pitchSpeed += acceleration*dt;
+  const nextLift = Math.max(0,lift+run.pitchSpeed*dt);
+  run.pitch = -nextLift;
+  if (nextLift === 0) run.pitchSpeed = 0;
+  if (nextLift > 1.23) { crash(); return; }
+  if (run.speed < 0.5 && nextLift > 0) {
+    run.pitchSpeed = Math.min(run.pitchSpeed,-0.75);
   }
-  if (run.air) {
-    const turn = lean * bike.spin * dt;
-    run.rotation += turn;
-    run.pitch += turn;
-    run.vy += 660 * dt;
-    run.y += run.vy * dt;
-    if (run.vy > 0 && run.y >= surface) {
-      const alignment = wrap(run.pitch - base);
-      if (Math.abs(alignment) > 0.72) { crash(); return; }
-      const flips = Math.round(Math.abs(run.rotation) / tau);
-      if (flips && Math.abs(run.rotation) >= 5.4) reward('Сальто ×' + flips, 240 * flips);
-      else if (run.x > run.ramp + 75) reward('Чистый прыжок', 24);
-      run.air = false;
-      run.pitch = 0;
-      run.pitchSpeed = 0;
-      run.y = surface;
-    }
-  } else {
-    run.y = surface;
-    const lift = -run.pitch;
-    const drive = gas ? Math.min(1,run.speed/2) : 0;
-    const riderTorque = lean < 0 ? bike.lift*drive : -3.1*lean;
-    const gravityTorque = -2.05*Math.cos(lift) + 0.55*Math.sin(lift);
-    const throttleTorque = drive*(0.78 + 0.22*Math.min(1,run.speed/4));
-    const acceleration = riderTorque + gravityTorque + throttleTorque - 2.5*run.pitchSpeed;
-    run.pitchSpeed += acceleration*dt;
-    const nextLift = Math.max(0,lift+run.pitchSpeed*dt);
-    run.pitch = -nextLift;
-    if (nextLift === 0) run.pitchSpeed = 0;
-    if (nextLift > 1.23) { crash(); return; }
-    if (run.speed < 0.5 && nextLift > 0) {
-      run.pitchSpeed = Math.min(run.pitchSpeed,-0.75);
-    }
-    if (nextLift >= 0.35 && nextLift <= 0.86 && run.speed > 1.5) {
-      run.wheelie += dt;
-      feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
-    } else if (nextLift === 0 && run.wheelie > 0) {
-      bankWheelie();
-    }
+  if (nextLift >= 0.35 && nextLift <= 0.86 && run.speed > 1.5) {
+    run.wheelie += dt;
+    feedback('Вилли ' + run.wheelie.toFixed(1) + ' с · удерживай баланс');
+  } else if (nextLift === 0 && run.wheelie > 0) {
+    bankWheelie();
   }
 }
 
@@ -320,55 +283,165 @@ function bankWheelie() {
 }
 const canvas = el('scene');
 const ctx = canvas.getContext('2d');
-const sky = ctx.createLinearGradient(0,0,0,350);
-sky.addColorStop(0,'#192520'); sky.addColorStop(1,'#697554');
-function stroke(points,color,width) {
-  ctx.beginPath();
-  points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke();
+const sky = ctx.createLinearGradient(0,0,0,roadY);
+sky.addColorStop(0,'#1c3143');
+sky.addColorStop(1,'#d0a37c');
+
+function paintBox(paint,color,x,y,w,h) {
+  paint.fillStyle=color;
+  paint.fillRect(x,y,w,h);
 }
-function draw() {
-  const camera = run.x - 156;
-  ctx.fillStyle=sky; ctx.fillRect(0,0,640,412);
-  ctx.fillStyle='#b8c17c'; ctx.beginPath(); ctx.arc(510,95,34,0,tau); ctx.fill();
-  for (let layer=0;layer<3;layer++) {
-    ctx.beginPath(); ctx.moveTo(0,412);
-    for(let x=0;x<=640;x+=8) {
-      const world=x+camera*(0.14+layer*0.19);
-      ctx.lineTo(x,171+40*layer+Math.sin(world/82+layer)*25+Math.cos(world/41+layer)*14);
+
+function polygon(paint,color,points) {
+  paint.fillStyle=color;
+  paint.beginPath();
+  points.forEach(([x,y],index) => index ? paint.lineTo(x,y) : paint.moveTo(x,y));
+  paint.closePath();
+  paint.fill();
+}
+
+function noise(index) {
+  const value = Math.sin(index*127.1+311.7)*43758.5453;
+  return value-Math.floor(value);
+}
+
+function drawCity(camera) {
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,640,412);
+  ctx.fillStyle='#ffcb95';
+  ctx.beginPath();
+  ctx.arc(509,107,30,0,tau);
+  ctx.fill();
+  for(let layer=0;layer<2;layer++) {
+    const shift=camera*(layer === 0 ? 0.21 : 0.48);
+    const step=layer === 0 ? 57 : 106;
+    const base=layer === 0 ? 279 : 284;
+    for(let i=Math.floor(shift/step)-1;i*step<shift+650;i++) {
+      const x=i*step-shift;
+      const top=base-42-noise(i+37*layer)*108;
+      const width=step*(0.66+noise(i+9)*0.27);
+      const wall=layer===0 ? '#4c5961' : ['#45454b','#565050','#4b5355'][((i%3)+3)%3];
+      paintBox(ctx,wall,x,top,width,base-top);
+      paintBox(ctx,'#363e45',x+width-7,top+3,7,base-top-3);
+      if(noise(i+3)>0.42) paintBox(ctx,wall,x+width/3,top-7,width/3,7);
+      if(layer===0) continue;
+      for(let y=top+14;y<base-9;y+=15) {
+        for(let dx=8;dx<width-14;dx+=15) {
+          const lit=noise(i*13+dx+y)>0.72;
+          paintBox(ctx,lit?'#c5a274':'#303a43',x+dx,y,7,6);
+        }
+      }
     }
-    ctx.lineTo(640,412); ctx.fillStyle=['#354838','#293d30','#223126'][layer];ctx.fill();
   }
-  const profile=[];
-  for(let x=0;x<=640;x+=4) profile.push([x,ground(x+camera)]);
-  ctx.beginPath();ctx.moveTo(0,412);profile.forEach(([x,y])=>ctx.lineTo(x,y));ctx.lineTo(640,412);ctx.fillStyle='#553e2d';ctx.fill();
-  stroke(profile,'#b68b53',4);
-  for(let world=Math.floor(camera/19)*19;world<camera+640;world+=19){
-    const y=ground(world)+11+Math.abs(Math.sin(world))*62;
-    stroke([[world-camera,y],[world-camera+4,y-1]],'#7c583b',2);
+  paintBox(ctx,'#34393b',0,283,640,16);
+  paintBox(ctx,'#746a60',0,299,640,18);
+  paintBox(ctx,'#a39483',0,299,640,3);
+  paintBox(ctx,'#292d30',0,roadY,640,412-roadY);
+  paintBox(ctx,'#e1d2b2',0,roadY,640,2);
+  paintBox(ctx,'#4e4e47',0,383,640,1);
+  const lampStep=203;
+  for(let i=Math.floor(camera/lampStep)-1;i*lampStep<camera+660;i++){
+    const x=i*lampStep-camera;
+    paintBox(ctx,'#252c30',x,229,4,70);
+    paintBox(ctx,'#252c30',x,229,18,3);
+    paintBox(ctx,'#e1b284',x+13,232,8,2);
   }
+  for(let i=Math.floor(camera/105);i*105<camera+645;i++) {
+    paintBox(ctx,'#d8c8a9',i*105-camera,354,51,3);
+  }
+}
+
+function draw() {
+  drawCity(run.x-156);
   const bike = bikes[player.selected];
   const rearX = -bike.reach;
   const rearY = 15-bike.rear;
   ctx.save();
-  ctx.translate(156,run.y);
-  if (run.air || run.down > 0) {
-    ctx.rotate(run.down > 0 ? -1.48 : run.pitch);
-  } else {
-    ctx.translate(rearX,ground(run.x+rearX)-ground(run.x)+rearY);
-    const road = Math.atan2(ground(run.x+bike.reach)-ground(run.x-bike.reach),bike.reach*2);
-    ctx.rotate(road+run.pitch);
-    ctx.translate(-rearX,-rearY);
-  }
+  ctx.translate(156+rearX,roadY-15+rearY);
+  ctx.rotate(run.down > 0 ? -1.48 : run.pitch);
+  ctx.translate(-rearX,-rearY);
   drawBike(ctx,bike,run.x,true);
   ctx.restore();
   el('speed').textContent=Math.round(run.speed*13)+' км/ч';
   const lift = -run.pitch;
-  el('balance').hidden = run.air || run.down > 0 || lift < 0.04;
+  el('balance').hidden = run.down > 0 || lift < 0.04;
   if (!el('balance').hidden) {
     el('angle').textContent = Math.round(lift*180/Math.PI) + '°';
     el('needle').style.left = (lift <= 0.35 ? lift/0.35*35 :
       lift <= 0.86 ? 35+(lift-0.35)/0.51*39 : Math.min(100,74+(lift-0.86)/0.37*26)) + '%';
+  }
+}
+
+function drawGarage(paint,style) {
+  const palette = {
+    wood:{sky:'#65594d',haze:'#a68a62',ground:'#4e4b38',wall:'#615039'},
+    metal:{sky:'#525e66',haze:'#989b96',ground:'#525252',wall:'#6b7c77'},
+    modern:{sky:'#394a58',haze:'#a4a8a7',ground:'#505254',wall:'#d7d2c8'},
+  }[style];
+  const air=paint.createLinearGradient(0,0,0,200);
+  air.addColorStop(0,palette.sky);
+  air.addColorStop(1,palette.haze);
+  paint.fillStyle=air;
+  paint.fillRect(0,0,660,200);
+  for(let i=0;i<14;i++){
+    const x=i*53;
+    const height=25+noise(i)*57;
+    paintBox(paint,'#666963',x,150-height,42,height);
+    for(let y=158-height;y<143;y+=13) {
+      paintBox(paint,'#8a8b7b',x+8,y,4,5);
+      paintBox(paint,'#8a8b7b',x+23,y,5,5);
+    }
+  }
+  paintBox(paint,palette.ground,0,150,660,50);
+  polygon(paint,'#333635',[[153,174],[462,169],[551,200],[111,200]]);
+  if(style==='wood') {
+    polygon(paint,'#493f2d',[[159,80],[305,33],[471,77],[472,174],[156,176]]);
+    polygon(paint,palette.wall,[[167,85],[305,40],[431,84],[434,175],[162,176]]);
+    polygon(paint,'#80674d',[[147,86],[304,29],[470,73],[479,82],[306,42],[157,95]]);
+    for(let i=0;i<18;i++) {
+      const x=171+i*14;
+      const y=49+Math.abs(x-307)*0.32;
+      polygon(paint,['#745b3f','#58452f','#8a6f4f'][i%3],[[x,y],[x+11,y-1],[x+10,174],[x-3,174-noise(i)*11]]);
+      if(i%3===0) polygon(paint,'#323b2b',[[x,174],[x+2,158-noise(i)*14],[x+9,173]]);
+    }
+    polygon(paint,'#322b20',[[218,89],[386,85],[392,175],[212,175]]);
+    for(let i=0;i<12;i++){
+      const x=219+i*14;
+      polygon(paint,i%2?'#725439':'#836746',[[x,93-i*.25],[x+12,93-i*.25],[x+12,174-noise(i+4)*7],[x-2,173]]);
+    }
+    polygon(paint,'#55432e',[[220,104],[375,98],[376,105],[220,111]]);
+    polygon(paint,'#51402e',[[223,163],[288,104],[295,109],[231,168]]);
+    polygon(paint,'#51402e',[[309,105],[383,159],[382,166],[303,111]]);
+    paintBox(paint,'#342d24',298,93,4,80);
+    paintBox(paint,'#ac8c55',292,131,17,5);
+    for(let i=0;i<24;i++) {
+      const x=154+i*13;
+      polygon(paint,i%2?'#48503b':'#565638',[[x,178],[x+3,171-noise(i)*11],[x+8,177]]);
+    }
+  } else if(style==='metal') {
+    polygon(paint,'#465750',[[155,78],[218,55],[466,57],[514,83],[513,170],[156,174]]);
+    polygon(paint,'#83928b',[[150,80],[208,53],[470,54],[515,82],[498,90],[447,69],[211,68],[156,90]]);
+    paintBox(paint,palette.wall,165,83,319,87);
+    paintBox(paint,'#4c605b',216,88,237,80);
+    paintBox(paint,'#758783',220,91,112,74);
+    paintBox(paint,'#697c76',337,91,112,74);
+    for(let x=169;x<482;x+=11) paintBox(paint,'#596c65',x,93,1,69);
+    paintBox(paint,'#96a39d',219,91,230,3);
+    paintBox(paint,'#363f3c',332,91,4,77);
+    paintBox(paint,'#c7c2ae',326,127,16,5);
+    for(let i=0;i<18;i++) paintBox(paint,'#8b6653',168+i*18,164-noise(i)*5,6+noise(i+1)*11,2+noise(i)*6);
+  } else {
+    polygon(paint,'#878781',[[128,67],[167,44],[489,44],[530,68],[528,170],[127,171]]);
+    paintBox(paint,palette.wall,128,64,359,106);
+    paintBox(paint,'#eeebe1',125,61,366,9);
+    paintBox(paint,'#242b31',157,82,294,89);
+    paintBox(paint,'#454e56',161,86,286,85);
+    for(let y=99;y<168;y+=13) paintBox(paint,'#252e34',162,y,285,1);
+    paintBox(paint,'#636d73',164,87,281,2);
+    paintBox(paint,'#f8d7a4',158,77,290,3);
+    paintBox(paint,'#32383a',462,99,7,15);
+    paintBox(paint,'#ffdea6',464,103,3,7);
+    polygon(paint,'#5e6263',[[164,171],[449,171],[489,198],[143,198]]);
   }
 }
 
