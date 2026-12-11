@@ -33,7 +33,7 @@ article h3{margin:0 0 5px}article p{margin:4px 0}.bike-preview{width:100%;height
 .map-preview{width:100%;height:auto;aspect-ratio:3.1;border-radius:8px;margin-bottom:10px}.map-card.current{border-color:#697a45}.map-card p{color:var(--muted);font-size:13px}.map-card .row button{flex-shrink:0}
 .garage-art{width:100%;height:auto;aspect-ratio:3.3;border-radius:8px;margin-bottom:12px}
 .rarity{font-size:12px;font-weight:800}.common{color:#d1d9cc}.rare{color:#83c9ff}.epic{color:#e2a8ff}.legendary{color:#ffd477}
-.odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
+.garage-odds{margin-top:10px}.garage-odds summary{cursor:pointer;color:var(--muted);padding:7px 0;font-weight:700;font-size:13px}.odds{list-style:none;padding:0;margin:10px 0 7px}.odds li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.odds strong{font-variant-numeric:tabular-nums}
 #garage-reveal{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#131819;color:var(--text);overflow:hidden}
 #garage-reveal::backdrop{background:#131819}
 #reveal-scene{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
@@ -63,7 +63,6 @@ header .wallet-wrap{display:flex;align-items:center;gap:7px}.wallet-plus{padding
 <section id="ride">
 <div class="track"><canvas id="scene" width="640" height="412" aria-label="Мотоцикл на трассе"></canvas>
 <div class="hud"><span id="bike-name"></span><span id="map-name"></span><span><b id="speed">0 км/ч</b><small id="gear-rpm" style="display:block;white-space:nowrap"></small></span></div><div class="balance" id="balance" hidden>Баланс вилли <span id="angle"></span><div class="meter"><i id="needle"></i></div></div></div>
-<button id="engine-sound" style="margin-top:8px;padding:6px 9px" type="button" aria-pressed="false">Звук двигателя</button>
 <p id="feedback" aria-live="polite">Зажми газ, чтобы начать заезд.</p>
 <div class="controls">
 <button class="control" data-action="throttle">Газ <small>↑</small></button>
@@ -261,6 +260,7 @@ const bikes = [
     ]},
 ];
 const rarities = {common:'Обычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный'};
+const rarityOrder = Object.keys(rarities);
 const garages = [
   {name:'Ветхий гараж', style:'wood', cost:25_000, chances:[65,25,3,4,1,0,1,1,0,0,0]},
   {name:'Дешёвый гараж', style:'metal', cost:40_000, chances:[30,33,12,14,3,0,3,3,1,1,0]},
@@ -371,7 +371,8 @@ function equip(id) {
   renderPanels();
 }
 function renderCatalog() {
-  const entries = bikes.map((bike,id) => [bike,id]);
+  const entries = bikes.map((bike,id) => [bike,id])
+    .sort(([a],[b]) => rarityOrder.indexOf(a.rarity)-rarityOrder.indexOf(b.rarity));
   const visible = ownedOnly ? entries.filter(([,id]) => player.owned.includes(id)) : entries;
   el('show-all').setAttribute('aria-pressed',String(!ownedOnly));
   el('show-owned').setAttribute('aria-pressed',String(ownedOnly));
@@ -477,9 +478,9 @@ function renderPanels() {
     const card = document.createElement('article');
     card.innerHTML = '<canvas class="garage-art" width="660" height="200" role="img"></canvas><div class="row"><h3>' +
       garage.name + '</h3><button class="primary">Открыть · ' + money(garage.cost) +
-      ' ◈</button></div><ul class="odds" aria-label="Шансы выпадения">' +
+      ' ◈</button></div><details class="garage-odds"><summary>Шансы выпадения</summary><ul class="odds" aria-label="Шансы выпадения">' +
       garage.chances.map((chance,id) => chance > 0 ? '<li><span>' + bikes[id].name + ' · ' + rarityBadge(bikes[id]) + ' <small>· ' + bikes[id].gearCount + ' пер.</small>' +
-        '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>' : '').join('') + '</ul>';
+        '</span><strong>' + chance + '% <small>· Дубликат +' + money(bikes[id].duplicate) + ' ◈</small></strong></li>' : '').join('') + '</ul></details>';
     const illustration = card.querySelector('canvas');
     illustration.setAttribute('aria-label',garage.name);
     drawGarage(illustration.getContext('2d'),garage.style);
@@ -1529,68 +1530,6 @@ walletAd.onclick = async () => {
   }
 };
 
-let engineAudio = null;
-let engineSoundEnabled = true;
-const engineSoundButton = el('engine-sound');
-engineSoundButton.textContent = 'Звук двигателя: вкл.';
-engineSoundButton.setAttribute('aria-pressed','true');
-
-function activateEngineAudio() {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext || !engineSoundEnabled) return;
-  if (!engineAudio) {
-    const context = new AudioContext();
-    const fundamental = context.createOscillator();
-    const harmonic = context.createOscillator();
-    const overtone = context.createGain();
-    const filter = context.createBiquadFilter();
-    const volume = context.createGain();
-    fundamental.type = 'triangle';
-    harmonic.type = 'sawtooth';
-    filter.type = 'lowpass';
-    volume.gain.value = 0;
-    fundamental.connect(filter);
-    harmonic.connect(overtone).connect(filter);
-    filter.connect(volume).connect(context.destination);
-    fundamental.start();
-    harmonic.start();
-    engineAudio = {context,fundamental,harmonic,overtone,filter,volume};
-  }
-  engineAudio.context.resume().catch(()=>{});
-}
-
-function mixEngineAudio(riding) {
-  if (!engineAudio) return;
-  const {context,fundamental,harmonic,overtone,filter,volume} = engineAudio;
-  const bike = bikes[player.selected];
-  const time = context.currentTime;
-  const revs = (run.rpm-bike.idleRPM)/(bike.maxRPM-bike.idleRPM);
-  const combustion = run.rpm/(bike.twoStroke ? 60 : 120);
-  const playing = riding && engineSoundEnabled && run.down <= 0;
-  const cut = run.shift > shiftRecovery ? 0.3 : 1;
-  fundamental.frequency.setTargetAtTime(combustion,time,0.038);
-  harmonic.frequency.setTargetAtTime(combustion*(bike.twoStroke ? 2 : 3),time,0.038);
-  overtone.gain.setTargetAtTime(bike.twoStroke ? 0.26 : 0.13,time,0.05);
-  filter.frequency.setTargetAtTime((bike.twoStroke ? 840 : 550)+revs*1320,time,0.05);
-  volume.gain.setTargetAtTime(playing ? (0.022+run.throttle*0.055)*cut : 0,time,0.05);
-}
-
-engineSoundButton.onclick = () => {
-  engineSoundEnabled = !engineSoundEnabled;
-  engineSoundButton.textContent = 'Звук двигателя: '+(engineSoundEnabled ? 'вкл.' : 'выкл.');
-  engineSoundButton.setAttribute('aria-pressed',String(engineSoundEnabled));
-  if (engineSoundEnabled) activateEngineAudio();
-  else mixEngineAudio(false);
-};
-document.addEventListener('pointerdown',event => {
-  if (event.target.closest('[data-action="throttle"]')) activateEngineAudio();
-});
-window.addEventListener('keydown',event => {
-  if (tab==='ride' && keys.get(event.code)==='throttle' && !event.repeat) activateEngineAudio();
-});
-document.addEventListener('visibilitychange',() => {
-  if (document.hidden) mixEngineAudio(false);
-});
 
 restart();
 save();
@@ -1607,7 +1546,6 @@ function frame(now) {
       lastProgressSave = now;
     }
   }
-  mixEngineAudio(riding);
   last=now;
   requestAnimationFrame(frame);
 }
