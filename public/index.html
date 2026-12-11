@@ -219,10 +219,13 @@ const maps = [
 ];
 
 const ranks = [[91,'Тру нигга'],[51,'Стантер'],[26,'Райдер'],[6,'Мотолюбитель'],[1,'Новичок']];
+const chineseBikeIds = bikes.flatMap((bike,id) => bike.madeInChina ? [id] : []);
 const secondStrokeIds = bikes.flatMap((bike,id) => bike.twoStroke ? [id] : []);
 const achievements = [
   {id:'china', name:'Китай не подведёт', description:'Проехать 100 км на китайском мотоцикле', goal:100_000,
     value:p=>p.progress.chinaMeters, format:n=>Math.floor(n/1000)+' км'},
+  {id:'chinese-collection', name:'Китайская стена', description:'Собрать все китайские мотики в коллекцию', goal:chineseBikeIds.length,
+    value:p=>chineseBikeIds.filter(id=>p.owned.includes(id)).length, format:n=>String(n)},
   {id:'wheelie', name:'На точке', description:'Продержать одно вилли 60 секунд', goal:60,
     value:p=>p.progress.bestWheelie, format:n=>Math.floor(n)+' с'},
   {id:'two-stroke', name:'Двухтактный наркоман', description:'Собрать все 2Т мотоциклы', goal:secondStrokeIds.length,
